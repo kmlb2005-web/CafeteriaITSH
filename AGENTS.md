@@ -23,10 +23,14 @@ App única con rutas por rol (`/admin`, `/caja`, `/cocina`, `/menu`, `/mis-pedid
 | tipos | `npm run typecheck` | `npm run typecheck` |
 | lint | `npm run lint` | `npm run lint` |
 
+- **Node 20** (versión con la que está verificado todo; CI la fija). Node 26
+  rompe jsdom/localStorage y falla 9 pruebas de frontend.
+
 **Verificación de calidad (obligatoria antes de dar por terminada una tarea)**:
 
 - Gate único en la raíz: `node scripts/verify.mjs` — corre `npm run verify`
   (lint → typecheck → pruebas) en `backend/` y `frontend/` y falla si alguno falla.
+  Solo un paquete: `node scripts/verify.mjs --solo backend|frontend`.
 - Por paquete: `cd <paquete> && npm run verify`.
 - **CI**: `.github/workflows/ci.yml` corre en cada PR y en cada push a `main`
   y a `spec/**` (3 jobs: chequeo de `.env` versionado, frontend, backend con
@@ -35,7 +39,7 @@ App única con rutas por rol (`/admin`, `/caja`, `/cocina`, `/menu`, `/mis-pedid
   el runner self-hosted local `cafeteria-itsh-win`
   (`C:\Users\tsssb\cafeteria-runner`, arrancarlo con `iniciar-runner.ps1`;
   usa MySQL de la máquina y las variables de `runner/.env`, nunca del repo).
-- Conteo a 2026-11-03: **31 archivos de prueba / 191 pruebas** (backend 11/99,
+- Conteo a 2026-11-08: **31 archivos de prueba / 191 pruebas** (backend 11/99,
   frontend 20/92). Prueba aislada: `npx vitest run tests/integration/auth.test.ts`
   (backend) o `npx vitest run src/routes/ProtectedRoute.test.tsx` (frontend).
 - Estado de requisitos y defectos: `docs/Matriz_de_calidad.md`; roadmap de
@@ -47,9 +51,16 @@ App única con rutas por rol (`/admin`, `/caja`, `/cocina`, `/menu`, `/mis-pedid
   hace `process.exit(1)` al importar: los tests de integración y `npm run dev` fallan en el arranque.
 - Setup de BD: `docs/ejecutar-migraciones.md` (DB `cafe_itsh`, usuario `cafe_admin`).
   Después: `npm run migrate` (idempotente) y `npm run seed` (roles/cuentas operativas).
+  Ese doc aplica a mano `docs\00*.sql`, que ya no existen (viven en `migrations/`):
+  la aplicación correcta es `npm run migrate`.
 - Tests de integración comparten la BD y corren **en serie** (`fileParallelism: false`,
   timeout 20 s): no paralelizarlos a mano ni dejar datos sucios. Crea registros con
   correo `test-*@example.com` y bórralos en `afterAll` (patrón de `tests/integration/`).
+- Esas pruebas inician sesión con las cuentas del seed (`admin@itsh.mx`,
+  `cajero@itsh.mx`, `cocinero@itsh.mx`) usando `SEED_*_PASSWORD` de `backend/.env`:
+  en una BD nueva corre `npm run migrate` y `npm run seed` antes de `npm test`.
+  **Ojo**: `seed.ts` omite cuentas que ya existen, así que cambiar un
+  `SEED_*_PASSWORD` en `.env` NO actualiza la BD y las pruebas fallan al login.
 - ESM con `module: NodeNext`: los imports TS entre sí llevan extensión **`.js`**
   (`import { crearApp } from './app.js'`). `tsconfig` es strict + `noUncheckedIndexedAccess`.
 - Estructura por capas: `routes/ → controllers/ → services/`, validación con **zod** en
@@ -71,7 +82,9 @@ App única con rutas por rol (`/admin`, `/caja`, `/cocina`, `/menu`, `/mis-pedid
 
 - Ciclo por sprint documentado en `docs/sprints.md`: spec → `/speckit.plan` →
   `/speckit.tasks` → implementar siguiendo `tasks.md` (checkboxes) con tests.
-- Feature activa en `.specify/feature.json` (hoy: `specs/008-qa-foundation`, Sprint 6).
+- Feature activa en `.specify/feature.json` (snapshot 2026-11-08:
+  `specs/009-qa-cliente`, Sprint 7 ya completado; el siguiente es Sprint 8 →
+  `specs/010-qa-caja`, aún sin directorio). No asumir: leer el archivo.
   Comandos speckit en `.opencode/commands/speckit.*.md`.
 - Al implementar, seguir el `tasks.md` de la feature activa: sus IDs (T001, US1, R1…)
   son la referencia de trazabilidad con `plan.md`, `research.md` y `contracts/`.
