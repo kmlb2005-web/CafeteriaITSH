@@ -83,6 +83,15 @@ describe('LoginPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('enlaza al aviso de privacidad desde el login (FR-007)', () => {
+    mockFetch({ me: () => json({}, 401) });
+    renderLogin();
+
+    expect(
+      screen.getByRole('link', { name: /aviso de privacidad/i }),
+    ).toHaveAttribute('href', '/privacidad');
+  });
+
   it('redirige a la pantalla del rol tras iniciar sesión (US1.1)', async () => {
     mockFetch({
       me: () => json({}, 401),

@@ -8,11 +8,16 @@ const ITEMS: ItemDrawer[] = [
   { to: '/admin/usuarios', etiqueta: 'Usuarios', icono: 'icon-usuarios' },
   { to: '/admin/platillos', etiqueta: 'Platillos', icono: 'icon-platillos' },
   { to: '/admin/menu', etiqueta: 'Menú del día', icono: 'icon-menu' },
+  {
+    to: '/admin/consentimientos',
+    etiqueta: 'Consentimientos',
+    icono: 'icon-info',
+  },
 ]
 
 /**
  * Layout de administración rediseñado (spec 007, FR-001…FR-003): reemplaza
- * la nav de tabs por `AppDrawer` con sus 4 secciones; el cierre de sesión
+ * la nav de tabs por `AppDrawer` con sus 5 secciones; el cierre de sesión
  * vive en el pie del drawer. El admin no usa bottom bar (T032).
  */
 export function AdminLayout() {

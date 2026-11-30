@@ -21,6 +21,8 @@ import MisPedidosPage from './pages/pedidos/MisPedidosPage'
 import ConfirmarPedidoPage from './pages/pedidos/ConfirmarPedidoPage'
 import PagoPage from './pages/pedidos/PagoPage'
 import ConfirmacionPage from './pages/pedidos/ConfirmacionPage'
+import PoliticaPrivacidadPage from './pages/legales/PoliticaPrivacidadPage'
+import ConsentimientosPage from './pages/admin/ConsentimientosPage'
 
 /** Raíz: según la sesión, a la pantalla del rol o al login. */
 function Inicio() {
@@ -47,6 +49,8 @@ export default function App() {
           <Route path="/" element={<Inicio />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/registro" element={<RegistroPage />} />
+          {/* Aviso de privacidad: pública, sin sesión (FR-001) */}
+          <Route path="/privacidad" element={<PoliticaPrivacidadPage />} />
 
           {/* Administrador (US2) */}
           <Route
@@ -61,6 +65,7 @@ export default function App() {
             <Route path="usuarios" element={<UsuariosPage />} />
             <Route path="platillos" element={<PlatillosPage />} />
             <Route path="menu" element={<MenuDelDiaPage />} />
+            <Route path="consentimientos" element={<ConsentimientosPage />} />
           </Route>
 
           {/* Cajero — rediseño 007: inicio, captura y entregas (US1) */}

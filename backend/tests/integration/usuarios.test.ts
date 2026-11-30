@@ -91,6 +91,7 @@ describe('POST /api/usuarios (admin)', () => {
       nombre: 'Cliente Curioso',
       correo: emailCliente,
       password: 'Cliente123',
+      acepta_privacidad: true,
     });
     expect(reg.status).toBe(201);
 

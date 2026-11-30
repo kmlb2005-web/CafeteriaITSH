@@ -72,6 +72,7 @@ beforeAll(async () => {
     nombre: 'Cliente Caja',
     correo: EMAIL_CLIENTE,
     password: PASSWORD,
+    acepta_privacidad: true,
   });
   expect(reg.status).toBe(201);
   await login(EMAIL_CLIENTE, PASSWORD);

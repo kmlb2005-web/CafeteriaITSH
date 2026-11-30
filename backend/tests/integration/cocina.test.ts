@@ -54,6 +54,24 @@ function avanzar(pedidoId: number, estado: string, cookie = cookieCocinero) {
     .send({ estado });
 }
 
+/** Da de alta el platillo en el menú de una fecha y devuelve su id. */
+async function altaMenu(fecha: string): Promise<number> {
+  const alMenu = await request(app)
+    .put('/api/admin/menu')
+    .set('Cookie', cookieAdmin)
+    .send({ fecha, platillo_id: idPlatillo, precio: 35 });
+  expect(alMenu.status).toBe(200);
+
+  const menu = await request(app)
+    .get(`/api/admin/menu?fecha=${fecha}`)
+    .set('Cookie', cookieAdmin);
+  const item = (
+    menu.body.items as Array<{ id: number; platillo_id: number }>
+  ).find((i) => i.platillo_id === idPlatillo);
+  expect(item).toBeDefined();
+  return item?.id ?? 0;
+}
+
 beforeAll(async () => {
   cookieAdmin = await login('admin@itsh.mx', env.SEED_ADMIN_PASSWORD);
   cookieCajero = await login('cajero@itsh.mx', env.SEED_CAJERO_PASSWORD);
@@ -63,6 +81,7 @@ beforeAll(async () => {
     nombre: 'Cliente Cocina',
     correo: EMAIL,
     password: PASSWORD,
+    acepta_privacidad: true,
   });
   expect(reg.status).toBe(201);
   cookieCliente = await login(EMAIL, PASSWORD);
@@ -74,20 +93,13 @@ beforeAll(async () => {
   expect(platillo.status).toBe(201);
   idPlatillo = platillo.body.id as number;
 
-  const alMenu = await request(app)
-    .put('/api/admin/menu')
-    .set('Cookie', cookieAdmin)
-    .send({ fecha: FECHA, platillo_id: idPlatillo, precio: 35 });
-  expect(alMenu.status).toBe(200);
+  // El menú va en la fecha de la recolección del pedido anticipado
+  idMenu = await altaMenu(FECHA);
 
-  const menu = await request(app)
-    .get(`/api/admin/menu?fecha=${FECHA}`)
-    .set('Cookie', cookieAdmin);
-  const item = (
-    menu.body.items as Array<{ id: number; platillo_id: number }>
-  ).find((i) => i.platillo_id === idPlatillo);
-  expect(item).toBeDefined();
-  idMenu = item?.id ?? 0;
+  // La caja solo vende el menú de hoy: si la corrida cruza la medianoche,
+  // FECHA ya es mañana y los pedidos de mostrador necesitan su propio renglón.
+  const HOY = soloFecha(new Date());
+  const idMenuHoy = HOY === FECHA ? idMenu : await altaMenu(HOY);
 
   // 1. Pedido anticipado pagado en línea (primero en llegar)
   cobrarMock.mockResolvedValue({ exitoso: true, referencia: 'REF-TEST-K1' });
@@ -109,7 +121,7 @@ beforeAll(async () => {
     .set('Cookie', cookieCajero)
     .send({
       cliente_nombre: 'Ana López',
-      items: [{ menu_dia_id: idMenu, cantidad: 2 }],
+      items: [{ menu_dia_id: idMenuHoy, cantidad: 2 }],
     });
   expect(mostrador.status).toBe(201);
   idMostrador = mostrador.body.id as number;
@@ -122,7 +134,7 @@ beforeAll(async () => {
   const pendiente = await request(app)
     .post('/api/caja/pedidos')
     .set('Cookie', cookieCajero)
-    .send({ items: [{ menu_dia_id: idMenu, cantidad: 1 }] });
+    .send({ items: [{ menu_dia_id: idMenuHoy, cantidad: 1 }] });
   expect(pendiente.status).toBe(201);
   idPendiente = pendiente.body.id as number;
 });

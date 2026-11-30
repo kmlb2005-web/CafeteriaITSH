@@ -105,6 +105,20 @@ D-03 CERRADO (2026-11-02): la prueba fallaba en cocina.test.ts, línea
 144, porque revisa pedidos[0] y este trae 
 null. El defecto está en la prueba, no en el 
 código. Solución: buscar los pedidos por id. 
+RF-06 Spec 014, FR-001…FR-008: el sistema publica la versión 
+vigente del aviso de privacidad en una ruta pública, exige el 
+consentimiento explícito al registrar (acepta_privacidad) con 
+cuenta y consentimiento en la misma transacción, y deja la 
+consulta de consentimientos sólo al administrador. 
+La política vigente se lee sin sesión (200 con versión y 
+contenido marcado como borrador); un registro sin aceptación 
+responde 400 y no crea ni cuenta ni consentimiento; con 
+aceptación se crean ambos con la versión vigente; 401 sin sesión 
+y 403 a cliente, cajero y cocinero. 
+Backend (Vitest + supertest): privacidad.test.ts, 7 casos; 
+Frontend (Testing Library): PoliticaPrivacidadPage, RegistroPage 
+y ConsentimientosPage, 10 casos. 
+Aprobado Requisito · Prueba · Resultado. Pendiente: aprobación del texto por la patrocinadora (borrador). 
 
 Anexo de evidencias 
 Cada requisito tiene tres bloques: el texto del spec (Requisito), qué comprueba la prueba y su fragmento 
@@ -335,6 +349,38 @@ expect(anticipado?.fechaRecoleccion).toMatch(/^\d{4}-\d{2}-\d{2}T/)
 const mostrador = pedidos.find((p) => p.id === idMos) 
 expect(mostrador?.fechaRecoleccion).toBeNull() 
 Resultado: Aprobado — D-03 cerrado el 2026-11-02: la prueba busca los pedidos por id y comprueba fecha con formato en el anticipado y null en el mostrador (services/cocina.ts nunca tuvo defecto).
+
+RF-06 Requisito
+Archivo: specs/014-aviso-privacidad/spec.md, FR-001 a FR-008.
+Publicar la versión vigente del aviso en una ruta pública sin sesión; exigir
+acepta_privacidad en el registro y persistir la aceptación (usuario, versión,
+origen y fecha) en la misma transacción que la cuenta; dejar la consulta de
+consentimientos sólo al rol administrador.
+RF-06 Prueba
+Archivo: backend/tests/integration/privacidad.test.ts (7 casos) y
+frontend/src/pages/{legales,registro,admin} (3 archivos de componente).
+Caso Qué comprueba Resultado
+Política vigente sin sesión Devuelve versión, título y contenido con el aviso de borrador Aprobado
+Registro sin aceptación 400 validacion y 0 filas nuevas Aprobado
+Registro con aceptación 201 y consentimiento con versión vigente y origen registro Aprobado
+Consulta como administrador 200 con usuario, correo, versión y fecha Aprobado
+Consulta con otro rol 401 sin sesión y 403 a cliente/cajero/cocinero Aprobado
+Interfaz del registro Sin casilla no envía y avisa; con casilla envía acepta_privacidad: true Aprobado
+RF-06 Resultado
+Comando: npx vitest run tests/integration/privacidad.test.ts --reporter=verbose
+Resultado: Aprobado — 7 de 7 casos en verde; las pruebas de componente del
+registro y del aviso quedan en verde dentro de npm test del frontend.
+Pendiente de la patrocinadora: aprobar el texto del aviso (hoy sembrado como
+borrador en migrations/003_politica_privacidad.sql); cualquier cambio se
+publica como versión nueva sin alterar los consentimientos ya registrados.
+
+---
+
+## Cierre de la verificación — Módulo de aviso de privacidad (2026-11-28)
+
+| ID | Estado | Solución aplicada | Evidencia |
+|----|--------|-------------------|-----------|
+| RF-06 | Aprobado (pendiente el texto legal) | `node scripts/verify.mjs` en verde: backend 12 archivos / 106 pruebas, frontend 22 / 100 | `specs/014-aviso-privacidad/`, `backend/tests/integration/privacidad.test.ts` |
 
 ---
 

@@ -13,7 +13,7 @@ const json = (body: unknown, status = 200): Response =>
     headers: { 'Content-Type': 'application/json' },
   })
 
-function mockFetch(handlers: Record<string, () => Response>): void {
+function mockFetch(handlers: Record<string, () => Response>): FetchMock {
   const fetchMock: FetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
     for (const [clave, handler] of Object.entries(handlers)) {
@@ -22,6 +22,7 @@ function mockFetch(handlers: Record<string, () => Response>): void {
     return json({ error: { code: 'not_found' } }, 404)
   })
   vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
 }
 
 function renderRegistro(): void {
@@ -80,8 +81,39 @@ describe('RegistroPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('no envía el formulario sin aceptar el aviso y avisa (FR-006)', async () => {
+    const fetchMock = mockFetch({ me: () => json({}, 401) })
+    renderRegistro()
+
+    await userEvent.type(screen.getByLabelText(/nombre/i), 'Alumno Nuevo')
+    await userEvent.type(screen.getByLabelText(/correo/i), 'alumno@example.com')
+    await userEvent.type(screen.getByLabelText(/^contraseña/i), 'Secreta123')
+    await userEvent.type(
+      screen.getByLabelText(/repite la contraseña/i),
+      'Secreta123',
+    )
+    await userEvent.click(screen.getByRole('button', { name: /registrarme/i }))
+
+    expect(
+      await screen.findByText(/debes aceptar el aviso de privacidad/i),
+    ).toBeInTheDocument()
+    const llamadas = fetchMock.mock.calls.filter((c) =>
+      String(c[0]).includes('/api/auth/register'),
+    )
+    expect(llamadas).toHaveLength(0)
+  })
+
+  it('enlaza al aviso de privacidad desde el registro (FR-007)', async () => {
+    mockFetch({ me: () => json({}, 401) })
+    renderRegistro()
+
+    expect(
+      screen.getByRole('link', { name: /aviso de privacidad/i }),
+    ).toHaveAttribute('href', '/privacidad')
+  })
+
   it('registra al alumno y lo deja en su sesión (US1.5)', async () => {
-    mockFetch({
+    const fetchMock = mockFetch({
       me: () => json({}, 401),
       register: () => json(USUARIO, 201),
       login: () => json(USUARIO),
@@ -95,10 +127,22 @@ describe('RegistroPage', () => {
       screen.getByLabelText(/repite la contraseña/i),
       'Secreta123',
     )
+    await userEvent.click(
+      screen.getByLabelText(/he leído y acepto el aviso de privacidad/i),
+    )
     await userEvent.click(screen.getByRole('button', { name: /registrarme/i }))
 
     await waitFor(() => {
       expect(screen.getByText('Menú del día listo')).toBeInTheDocument()
+    })
+
+    // el body incluye el consentimiento (FR-002)
+    const registro = fetchMock.mock.calls.find((c) =>
+      String(c[0]).includes('/api/auth/register'),
+    )
+    const init = registro?.[1] as RequestInit | undefined
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      acepta_privacidad: true,
     })
   })
 })

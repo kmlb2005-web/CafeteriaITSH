@@ -21,6 +21,7 @@ comando indicado en una terminal abierta en `backend/`.
 | RF-03 | Mostrador y anticipados operan simultáneamente sin bloquearse | Varias operaciones al mismo tiempo sobre un mismo pedido dejan un solo resultado válido; las demás se rechazan sin bloquear al resto | Backend (Vitest + supertest): `pedidos.test.ts`, cobros simultáneos (1×200, 4×409, un solo pago) con un pedido de mostrador cobrado en paralelo | Aprobado |
 | RF-04 | Aviso al dueño al pasar a Listo, sin bloquear la transición | Al llegar a Listo aparece un aviso no leído; otros estados no generan aviso; si el aviso falla, el pedido igual queda en Listo | Backend (Vitest + supertest): `mis-pedidos.test.ts`, 4 casos del bloque de notificación a Listo | Aprobado |
 | RF-05 | Único cambio backend permitido: exponer `fecha_recoleccion` en la cola de cocina | Cada pedido anticipado de la cola trae `fecha_recoleccion` con formato `YYYY-MM-DDTHH:mm`; los de mostrador la traen en null | Backend (Vitest + supertest): `cocina.test.ts`, caso ambos orígenes ordenados por llegada, con aserción de `fecha_recoleccion` | Aprobado |
+| RF-06 | Aviso de privacidad: lectura pública, consentimiento obligatorio en el registro y consulta administrativa | La política vigente se lee sin sesión; un registro sin `acepta_privacidad` responde 400 y no crea ni cuenta ni consentimiento; con aceptación, ambos se crean en la misma transacción y sólo el administrador puede listar los consentimientos (401/403 a los demás) | Backend (Vitest + supertest): `privacidad.test.ts` (7 casos) y `auth.test.ts`; Frontend (Testing Library): `PoliticaPrivacidadPage.test.tsx`, `RegistroPage.test.tsx` y `ConsentimientosPage.test.tsx` (10 casos) | Aprobado (pendiente de aprobación del texto por la patrocinadora) |
 
 ---
 
@@ -220,12 +221,65 @@ búsqueda de los pedidos por id y aserción del formato de `fecha_recoleccion`.
 
 ---
 
+## RF-06 — Aviso de privacidad: lectura pública, consentimiento y consulta
+
+**Origen:** `specs/014-aviso-privacidad/spec.md`, FR-001…FR-008 (módulo de
+políticas de privacidad, agregado al alcance del MVP por solicitud de la
+patrocinadora).
+
+**Requisito:** El sistema MUST publicar la versión vigente del aviso de
+privacidad en una ruta pública sin sesión; `POST /api/auth/register` MUST
+exigir `acepta_privacidad: true` y MUST registrar la aceptación (usuario,
+versión, origen y fecha) en la misma transacción que la cuenta; y el listado
+de consentimientos MUST estar disponible únicamente para el rol
+administrador.
+
+**Criterio de aceptación:** Un registro sin aceptación responde 400 y no crea
+ni la cuenta ni el consentimiento. Un registro con aceptación crea la cuenta
+y exactamente una fila de consentimiento con la versión vigente. La página
+`/privacidad` muestra el aviso con estados de carga y de error con reintento;
+`/admin/consentimientos` muestra el listado y responde 401 sin sesión y 403 a
+cliente, cajero y cocinero.
+
+**Prueba ejecutada:** Backend (Vitest + supertest):
+`backend/tests/integration/privacidad.test.ts` (7 casos) más los registros de
+`auth.test.ts` actualizados. Frontend (Testing Library):
+`PoliticaPrivacidadPage.test.tsx`, `RegistroPage.test.tsx` y
+`ConsentimientosPage.test.tsx` (10 casos entre los tres).
+
+| Caso | Qué comprueba | Resultado |
+|------|---------------|-----------|
+| Política vigente sin sesión | 200 con versión, título y contenido (marcado como borrador) | Aprobado |
+| Registro sin `acepta_privacidad` | 400 `validacion` sin crear la cuenta | Aprobado |
+| Registro con `acepta_privacidad: false` | 400 `validacion` sin crear la cuenta | Aprobado |
+| Registro con aceptación | 201 y consentimiento con la versión vigente y origen `registro` | Aprobado |
+| Consulta como administrador | 200 con usuario, correo, versión y fecha | Aprobado |
+| Consulta sin sesión / con otro rol | 401 `no_autorizado` y 403 `prohibido` | Aprobado |
+| Interfaz del registro | Sin casilla no envía y muestra el mensaje; con casilla envía `acepta_privacidad: true` | Aprobado |
+
+**Resultado:** Aprobado en lo técnico. El texto sembrado es un **borrador
+pendiente de revisión legal** (marcado en `migrations/003_politica_privacidad.sql`
+y visible en la propia página del aviso); su aprobación y cualquier cambio de
+texto se publican como versión nueva (FR-011). La adición al alcance cerrado
+del MVP (§I) se valida en la demo con la patrocinadora.
+
+### Evidencias de RF-06
+
+| Captura | Dónde ponerla en el documento | Dónde obtenerla |
+|---------|-------------------------------|-----------------|
+| `docs/evidencias/captura-aviso-privacidad-ui.png` | Junto a la fila "Política vigente sin sesión" | Interfaz: abrir `http://localhost:5173/privacidad` sin sesión y capturar el aviso con su versión y contenido |
+| `docs/evidencias/captura-consentimientos-admin.png` | Junto a la fila "Consulta como administrador" | Interfaz: sesión de administrador en `http://localhost:5173/admin/consentimientos` tras registrar una cuenta de prueba, capturando la fila con versión y fecha |
+| `docs/evidencias/captura-privacidad-test.png` | Debajo del párrafo "Resultado" | Terminal en `backend/`: `npx vitest run tests/integration/privacidad.test.ts --reporter=verbose` y capturar la salida completa |
+
+---
+
 ## Anexo — Rutas de la interfaz para las capturas
 
 | Ruta (URL) | Pantalla | Rol de sesión requerido |
 |------------|----------|-------------------------|
 | `http://localhost:5173/login` | Inicio de sesión | Ninguno |
 | `http://localhost:5173/registro` | Registro de cliente | Ninguno |
+| `http://localhost:5173/privacidad` | Aviso de privacidad | Ninguno |
 | `http://localhost:5173/menu` | Menú del día (cliente) | usuario |
 | `http://localhost:5173/pedido/confirmar` | Confirmación de pedido anticipado | usuario |
 | `http://localhost:5173/pedido/:id/pago` | Pago del pedido | usuario |
@@ -236,6 +290,7 @@ búsqueda de los pedidos por id y aserción del formato de `fecha_recoleccion`.
 | `http://localhost:5173/caja/entregas` | Entregas | cajero |
 | `http://localhost:5173/cocina` | Cola de cocina | cocinero |
 | `http://localhost:5173/admin` | Panel de administración | administrador |
+| `http://localhost:5173/admin/consentimientos` | Consentimientos del aviso de privacidad | administrador |
 
 ## Anexo — Comandos para las capturas de ejecución de pruebas
 
@@ -246,6 +301,7 @@ npx vitest run tests/integration/auth.test.ts --reporter=verbose          # RF-0
 npx vitest run tests/integration/pedidos.test.ts --reporter=verbose       # RF-02, RF-03
 npx vitest run tests/integration/mis-pedidos.test.ts --reporter=verbose   # RF-04
 npx vitest run tests/integration/cocina.test.ts --reporter=verbose        # RF-05
+npx vitest run tests/integration/privacidad.test.ts --reporter=verbose    # RF-06
 ```
 
 Todas las capturas se guardan en `docs/evidencias/` con los nombres indicados en

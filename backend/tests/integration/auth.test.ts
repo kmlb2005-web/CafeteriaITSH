@@ -31,6 +31,7 @@ describe('POST /api/auth/register', () => {
       nombre: 'Alumno de Prueba',
       correo,
       password: PASSWORD,
+      acepta_privacidad: true,
     });
 
     expect(res.status).toBe(201);
@@ -45,7 +46,12 @@ describe('POST /api/auth/register', () => {
 
   it('rechaza correo duplicado con 409 (US2.4)', async () => {
     const correo = emailNuevo('duplicado');
-    const payload = { nombre: 'Duplicado', correo, password: PASSWORD };
+    const payload = {
+      nombre: 'Duplicado',
+      correo,
+      password: PASSWORD,
+      acepta_privacidad: true,
+    };
     await request(app).post('/api/auth/register').send(payload).expect(201);
     const res = await request(app).post('/api/auth/register').send(payload);
     expect(res.status).toBe(409);
@@ -57,6 +63,7 @@ describe('POST /api/auth/register', () => {
       nombre: '',
       correo: 'no-es-correo',
       password: 'corta',
+      acepta_privacidad: true,
     });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('validacion');
@@ -99,6 +106,7 @@ describe('POST /api/auth/login', () => {
       nombre: 'Dado de Baja',
       correo,
       password: PASSWORD,
+      acepta_privacidad: true,
     });
     await execute('UPDATE usuario SET activo = FALSE WHERE correo = ?', [
       correo,

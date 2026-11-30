@@ -34,6 +34,7 @@ beforeAll(async () => {
     nombre: 'Cliente Menú',
     correo: EMAIL_CLIENTE,
     password: 'Cliente123',
+    acepta_privacidad: true,
   });
   expect(cliente.status).toBe(201);
   cookieCliente = await login(EMAIL_CLIENTE, 'Cliente123');

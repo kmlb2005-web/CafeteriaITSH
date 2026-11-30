@@ -19,6 +19,7 @@ interface ErroresCampo {
   correo?: string
   password?: string
   repetir?: string
+  acepta?: string
 }
 
 function esCorreoValido(valor: string): boolean {
@@ -36,6 +37,7 @@ export default function RegistroPage() {
   const [correo, setCorreo] = useState('')
   const [password, setPassword] = useState('')
   const [repetir, setRepetir] = useState('')
+  const [acepta, setAcepta] = useState(false)
   const [errores, setErrores] = useState<ErroresCampo>({})
   const [errorServidor, setErrorServidor] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -54,6 +56,10 @@ export default function RegistroPage() {
     if (repetir !== password) {
       nuevos.repetir = 'Las contraseñas no coinciden.'
     }
+    // Sin aceptación no se envía el formulario (FR-006, specs/011)
+    if (!acepta) {
+      nuevos.acepta = 'Debes aceptar el Aviso de privacidad para continuar.'
+    }
     setErrores(nuevos)
     return Object.keys(nuevos).length === 0
   }
@@ -71,6 +77,7 @@ export default function RegistroPage() {
           nombre: nombre.trim(),
           correo: correo.trim(),
           password,
+          acepta_privacidad: acepta,
         }),
       })
       // queda en sesión con las credenciales recién creadas (US1.5)
@@ -166,6 +173,39 @@ export default function RegistroPage() {
               {errores.repetir && (
                 <p role="alert" className="text-sm text-destructive">
                   {errores.repetir}
+                </p>
+              )}
+            </div>
+
+            <div className="grid gap-2">
+              <label
+                htmlFor="acepta-privacidad"
+                className="-m-2 flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-muted"
+              >
+                <input
+                  id="acepta-privacidad"
+                  type="checkbox"
+                  checked={acepta}
+                  onChange={(e) => setAcepta(e.target.checked)}
+                  aria-invalid={Boolean(errores.acepta)}
+                  className="mt-1 h-5 w-5 shrink-0 accent-primary"
+                />
+                <span className="text-sm text-muted-foreground">
+                  He leído y acepto el{' '}
+                  <Link
+                    to="/privacidad"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    Aviso de privacidad
+                  </Link>
+                  .
+                </span>
+              </label>
+              {errores.acepta && (
+                <p role="alert" className="text-sm text-destructive">
+                  {errores.acepta}
                 </p>
               )}
             </div>

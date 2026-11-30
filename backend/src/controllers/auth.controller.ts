@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
+import { ApiError } from '../middleware/error.js';
 import {
   iniciarSesion,
   obtenerUsuario,
@@ -18,6 +19,9 @@ export const esquemaRegistro = z.object({
     .toLowerCase()
     .email('Ingresa un correo electrónico válido.'),
   password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.'),
+  // Consentimiento del aviso de privacidad: se valida aparte para responder
+  // con un mensaje claro (specs/014-aviso-privacidad, research R3).
+  acepta_privacidad: z.boolean().optional(),
 });
 
 export const esquemaLogin = z.object({
@@ -31,6 +35,13 @@ export const esquemaLogin = z.object({
 
 export async function registrar(req: Request, res: Response): Promise<void> {
   const datos = esquemaRegistro.parse(req.body);
+  if (datos.acepta_privacidad !== true) {
+    throw new ApiError(
+      400,
+      'validacion',
+      'Debe aceptar el Aviso de privacidad para crear la cuenta.',
+    );
+  }
   const usuario = await registrarCliente(datos);
   res.status(201).json(usuario);
 }

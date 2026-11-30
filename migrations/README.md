@@ -28,3 +28,9 @@
 -- baseline; el reintento usa el modelo append-only (research.md R1 de
 -- specs/006-order-tracking-notifications).
 -- ============================================================
+-- Nota (specs/014-aviso-privacidad): el aviso de privacidad SÍ requiere
+-- migración nueva: `003_politica_privacidad.sql` crea las tablas
+-- `politica_privacidad` (catálogo versionado de sólo-insert) y
+-- `consentimiento_privacidad` (bitácora append-only) y siembra la versión 1
+-- como borrador pendiente de revisión legal.
+-- ============================================================

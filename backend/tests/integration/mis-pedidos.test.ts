@@ -55,6 +55,7 @@ async function registrar(correo: string): Promise<string> {
     nombre: 'Cliente Seguimiento',
     correo,
     password: PASSWORD,
+    acepta_privacidad: true,
   });
   expect(res.status).toBe(201);
   return login(correo, PASSWORD);

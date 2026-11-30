@@ -252,6 +252,37 @@ flujo completo, matriz del rol aprobada.
 
 ---
 
+## Módulo intercalado — Aviso de privacidad (feature 014)
+
+**Feature**: `specs/014-aviso-privacidad/`
+
+**Objetivo**: que el alumno lea el aviso de privacidad, acepte al registrarse
+con evidencia persistente, y que el administrador pueda consultarlo.
+
+**Entra**:
+- Migración `003_politica_privacidad.sql`: tablas `politica_privacidad`
+  (catálogo versionado de sólo-insert) y `consentimiento_privacidad`
+  (bitácora append-only), con la versión 1 sembrada como **borrador pendiente
+  de revisión legal**.
+- Backend: `GET /api/privacidad/vigente` (público),
+  `POST /api/auth/register` con `acepta_privacidad` obligatorio y cuenta +
+  consentimiento en una sola transacción, y `GET /api/admin/consentimientos`
+  (401 sin sesión, 403 a los demás roles).
+- Frontend: ruta pública `/privacidad`, casilla obligatoria en `/registro`,
+  `/admin/consentimientos` en la navegación del admin y enlaces al aviso desde
+  login y registro.
+
+**Criterios de aceptación**: `verify` en verde, RF-06 registrado en
+`docs/Requerimientos_MVP.md`, y el texto del aviso aprobado por la patrocinadora
+antes de la demo (hoy es un borrador marcado como tal).
+
+**Nota de alcance**: es una adición al MVP cerrado (§I de la constitución)
+solicitada por la patrocinadora. No altera el roadmap de QA: los sprints 6–11
+y sus specs `010-qa-caja`, `011-qa-cocina`, `012-qa-admin` y
+`013-qa-proceso` conservan su numeración; este módulo es la feature 014.
+
+---
+
 ## Sprint 8 — QA del cajero (spec 010)
 
 **Feature**: `specs/010-qa-caja/`

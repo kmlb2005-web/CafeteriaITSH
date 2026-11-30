@@ -141,6 +141,15 @@ export default function LoginPage() {
                 Regístrate
               </Link>
             </p>
+
+            <p className="text-center text-xs text-muted-foreground">
+              <Link
+                to="/privacidad"
+                className="underline underline-offset-4 hover:text-primary"
+              >
+                Aviso de privacidad
+              </Link>
+            </p>
           </form>
         </CardContent>
       </Card>

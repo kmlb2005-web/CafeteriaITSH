@@ -39,8 +39,8 @@ App única con rutas por rol (`/admin`, `/caja`, `/cocina`, `/menu`, `/mis-pedid
   el runner self-hosted local `cafeteria-itsh-win`
   (`C:\Users\tsssb\cafeteria-runner`, arrancarlo con `iniciar-runner.ps1`;
   usa MySQL de la máquina y las variables de `runner/.env`, nunca del repo).
-- Conteo a 2026-11-08: **31 archivos de prueba / 191 pruebas** (backend 11/99,
-  frontend 20/92). Prueba aislada: `npx vitest run tests/integration/auth.test.ts`
+- Conteo a 2026-11-28: **34 archivos de prueba / 206 pruebas** (backend 12/106,
+  frontend 22/100). Prueba aislada: `npx vitest run tests/integration/auth.test.ts`
   (backend) o `npx vitest run src/routes/ProtectedRoute.test.tsx` (frontend).
 - Estado de requisitos y defectos: `docs/Matriz_de_calidad.md`; roadmap de
   calidad por rol en `docs/sprints.md` (sprints 6–11).
@@ -82,9 +82,10 @@ App única con rutas por rol (`/admin`, `/caja`, `/cocina`, `/menu`, `/mis-pedid
 
 - Ciclo por sprint documentado en `docs/sprints.md`: spec → `/speckit.plan` →
   `/speckit.tasks` → implementar siguiendo `tasks.md` (checkboxes) con tests.
-- Feature activa en `.specify/feature.json` (snapshot 2026-11-08:
-  `specs/009-qa-cliente`, Sprint 7 ya completado; el siguiente es Sprint 8 →
-  `specs/010-qa-caja`, aún sin directorio). No asumir: leer el archivo.
+- Feature activa en `.specify/feature.json` (snapshot 2026-11-28:
+  `specs/014-aviso-privacidad`; Sprint 7 completado; el siguiente del roadmap
+  QA es Sprint 8 → `specs/010-qa-caja`, aún sin directorio). No asumir: leer
+  el archivo.
   Comandos speckit en `.opencode/commands/speckit.*.md`.
 - Al implementar, seguir el `tasks.md` de la feature activa: sus IDs (T001, US1, R1…)
   son la referencia de trazabilidad con `plan.md`, `research.md` y `contracts/`.

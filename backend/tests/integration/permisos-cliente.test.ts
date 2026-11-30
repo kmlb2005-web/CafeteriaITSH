@@ -45,6 +45,7 @@ beforeAll(async () => {
     nombre: 'Cliente Permisos',
     correo: EMAIL_CLIENTE,
     password: PASSWORD,
+    acepta_privacidad: true,
   });
   expect(reg.status).toBe(201);
   cookieCliente = await login(EMAIL_CLIENTE, PASSWORD);
