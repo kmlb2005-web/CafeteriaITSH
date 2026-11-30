@@ -44,12 +44,15 @@ denegado**.
 
 - **Desarrollo**: `npm run dev` (5173) con proxy de `/api` hacia el backend
   en 3000.
-- **Producción**: `npm run build` genera `dist/` estático para un hosting de
-  bajo costo (Vercel, Netlify, Cloudflare Pages o el free tier de Railway/
-  Render). No usa variables de entorno: las llamadas son rutas relativas
-  `/api`, por lo que en producción deben resolverse en el mismo origen
-  (rewrite/proxy del hosting hacia la API, o servir `dist/` desde el propio
-  backend). HTTPS obligatorio en producción (reglas §13).
+- **Producción**: `npm run build` genera `dist/` estático. **El despliegue
+  elegido lo sirve el propio backend** (Render + TiDB Cloud, receta completa
+  en `backend/README.md`): `app.ts` monta `express.static` sobre
+  `../frontend/dist` y devuelve `index.html` para las rutas de React Router,
+  de modo que UI y API comparten origen y la cookie httpOnly viaja sin CORS.
+  No usa variables de entorno: las llamadas son rutas relativas `/api`.
+- Si el `dist/` no existe (desarrollo), la API responde sola y el 404 sigue
+  siendo el sobre JSON de error (reglas §15). HTTPS obligatorio en
+  producción (reglas §13).
 
 ## Estructura
 

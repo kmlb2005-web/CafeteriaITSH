@@ -88,16 +88,80 @@ declaran en `src/config/env.ts` (zod) y su plantilla es `.env.example`:
   `npm run dev`. Los adaptadores de pago (`services/pasarela.ts`) y de correo
   (`services/correo.ts`) están **simulados** (sin red real);
   `SIMULAR_FALLO_CORREO=true` solo sirve para demostrar el fallo y reintento
-  del aviso de pedido listo.
+  del aviso de pedido listo. Por defecto apunta a MySQL local; con
+  `DATABASE_SSL=true` apunta a una BD gestionada (ver receta).
 - **Producción**: variables en el hosting con `NODE_ENV=production` y valores
   propios de cada entorno:
   - `JWT_SECRET` aleatorio y fuerte, distinto al de desarrollo.
-  - `DATABASE_URL` de una instancia MySQL 8 administrada (p. ej. Railway,
-    Aiven o Clever Cloud); aplicar `npm run migrate && npm run seed` una vez.
+  - `DATABASE_URL` de una instancia MySQL 8 administrada; el arranque aplica
+    `npm run migrate && npm run seed` (idempotentes).
+  - `DATABASE_SSL=true` cuando la BD exige TLS (p. ej. TiDB Cloud).
   - `SIMULAR_FALLO_CORREO=false`; al contratar proveedores reales se
     sustituyen `services/pasarela.ts` y `services/correo.ts` sin tocar el
     resto de la lógica.
-- Hosting de bajo costo con Node LTS (Railway, Render, Fly.io): arranque con
-  `npm run build && npm start`. HTTPS obligatorio en producción (reglas §13)
-  y `.env` jamás se versiona (§21).
+  - `FRONTEND_DIST` (opcional): carpeta con el build del frontend. Si no se
+    define, se resuelve `../frontend/dist` relativo al directorio de trabajo;
+    si no existe, la API responde sola (desarrollo con Vite aparte).
 - Salud: `GET /api/health` para el chequeo del hosting.
+
+### Receta: Render + TiDB Cloud (stack elegido, gratis)
+
+El frontend **lo sirve el propio backend** (`app.ts` monta `express.static`
+más el fallback a `index.html`), así UI y API comparten origen y la cookie
+httpOnly viaja sin CORS. HTTPS lo termina Render (reglas §13) y `app.ts`
+activa `trust proxy` en producción.
+
+**1. Base de datos — TiDB Cloud Serverless** (gratis, sin tarjeta)
+
+- Crear el cluster en la misma región del servicio de Render.
+- Crear la base desde el **SQL Editor** (antes de conectar, si no el cliente
+  falla con *Unknown database*):
+
+  ```sql
+  CREATE DATABASE IF NOT EXISTS cafe_itsh
+    CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+  ```
+
+- Tomar la cadena en **Connect → Connection String** (puerto `4000`, base
+  `cafe_itsh`) y el certificado **CA** si lo pide.
+- Verificado en vivo contra **TiDB 8.5.3-serverless**: `npm run migrate`
+  (multi-statement y `CREATE DATABASE/USE`), `npm run seed` y las 213
+  pruebas en verde con `DATABASE_SSL=true`.
+
+**2. Servicio Web en Render** — *New → Web Service* → conecta el repo
+(`kmlb2005-web/CafeteriaITSH`):
+
+| Campo | Valor |
+|-------|-------|
+| Runtime | Node 20 (el verificado; Node 26 rompe jsdom) |
+| Build command | `cd frontend && npm ci --include=dev && npm run build && cd ../backend && npm ci --include=dev && npm run build` |
+| Start command | `cd backend && npm run migrate && npm run seed && npm start` |
+| Health Check Path | `/api/health` |
+
+`--include=dev` es necesario: `vite`, `tsc` y `tsx` son devDependencies y el
+`NODE_ENV=production` del hosting las omitiría. `npm start` ejecuta
+`dist/src/server.js` (el emit real de `tsc`, con `rootDir: "."`).
+
+**3. Variables de entorno** (Environment → Add Environment Variable):
+
+| Variable | Valor |
+|----------|-------|
+| `NODE_ENV` | `production` |
+| `JWT_SECRET` | nuevo y aleatorio (distinto al de desarrollo) |
+| `DATABASE_URL` | la cadena de TiDB, con `/cafe_itsh` al final |
+| `DATABASE_SSL` | `true` |
+| `SIMULAR_FALLO_CORREO` | `false` |
+| `SEED_ADMIN_PASSWORD`, `SEED_CAJERO_PASSWORD`, `SEED_COCINERO_PASSWORD` | las de las cuentas operativas |
+| `FRONTEND_DIST` | opcional; si se omite se resuelve `../frontend/dist` |
+
+> El `seed` es idempotente: solo crea las cuentas que falten, así que las
+> contraseñas de las variables son las que quedarán vigentes.
+
+**Notas del plan gratis**
+
+- Render free: 750 h/mes y **duerme a los 15 min** sin tráfico (arranque en
+  frío de ~1 min). Para una demo sin sorpresas, UptimeRobot (gratis) puede
+  apuntar a `/api/health`.
+- `migrations/` es la única fuente de esquema: nunca recrear el baseline a
+  mano (ver `migrations/README.md`).
+- Los secretos viven en variables del hosting, jamás en el repo (§21, §23).
