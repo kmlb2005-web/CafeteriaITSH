@@ -133,7 +133,7 @@ activa `trust proxy` en producción.
 
 | Campo | Valor |
 |-------|-------|
-| Runtime | Node 20 (el verificado; Node 26 rompe jsdom) |
+| Runtime | Node 20, fijado en `.nvmrc` en la raíz (el verificado; Node 26 rompe jsdom) |
 | Build command | `cd frontend && npm ci --include=dev && npm run build && cd ../backend && npm ci --include=dev && npm run build` |
 | Start command | `cd backend && npm run migrate && npm run seed && npm start` |
 | Health Check Path | `/api/health` |
