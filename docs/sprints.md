@@ -263,7 +263,9 @@ con evidencia persistente, y que el administrador pueda consultarlo.
 - Migración `003_politica_privacidad.sql`: tablas `politica_privacidad`
   (catálogo versionado de sólo-insert) y `consentimiento_privacidad`
   (bitácora append-only), con la versión 1 sembrada como **borrador pendiente
-  de revisión legal**.
+  de revisión legal**; `004_aviso_privacidad_v2.sql` publica después el texto
+  completo del aviso como **versión 2** (FR-011: nada de versiones ya
+  publicadas se edita, sólo se le agregan).
 - Backend: `GET /api/privacidad/vigente` (público),
   `POST /api/auth/register` con `acepta_privacidad` obligatorio y cuenta +
   consentimiento en una sola transacción, y `GET /api/admin/consentimientos`

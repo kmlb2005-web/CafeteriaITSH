@@ -34,3 +34,7 @@
 -- `consentimiento_privacidad` (bitácora append-only) y siembra la versión 1
 -- como borrador pendiente de revisión legal.
 -- ============================================================
+-- Nota: `004_aviso_privacidad_v2.sql` publica el texto completo del aviso
+-- como VERSIÓN 2 (FR-011: nunca se edita una versión ya publicada; la
+-- consulta pública pasa a leer la más reciente).
+-- ============================================================

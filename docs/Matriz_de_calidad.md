@@ -370,8 +370,9 @@ RF-06 Resultado
 Comando: npx vitest run tests/integration/privacidad.test.ts --reporter=verbose
 Resultado: Aprobado — 7 de 7 casos en verde; las pruebas de componente del
 registro y del aviso quedan en verde dentro de npm test del frontend.
-Pendiente de la patrocinadora: aprobar el texto del aviso (hoy sembrado como
-borrador en migrations/003_politica_privacidad.sql); cualquier cambio se
+Pendiente de la patrocinadora: aprobar el texto del aviso (hoy publicado como
+borrador en la versión 2, `migrations/004_aviso_privacidad_v2.sql`; la versión 1
+quedó intacta). Cualquier cambio se
 publica como versión nueva sin alterar los consentimientos ya registrados.
 
 ---

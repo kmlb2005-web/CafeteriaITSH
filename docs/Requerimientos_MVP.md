@@ -257,10 +257,12 @@ cliente, cajero y cocinero.
 | Consulta sin sesión / con otro rol | 401 `no_autorizado` y 403 `prohibido` | Aprobado |
 | Interfaz del registro | Sin casilla no envía y muestra el mensaje; con casilla envía `acepta_privacidad: true` | Aprobado |
 
-**Resultado:** Aprobado en lo técnico. El texto sembrado es un **borrador
-pendiente de revisión legal** (marcado en `migrations/003_politica_privacidad.sql`
-y visible en la propia página del aviso); su aprobación y cualquier cambio de
-texto se publican como versión nueva (FR-011). La adición al alcance cerrado
+**Resultado:** Aprobado en lo técnico. El texto vigente (versión 2) es un
+**borrador pendiente de revisión legal** —se publica en
+`migrations/004_aviso_privacidad_v2.sql` y se muestra marcado como tal en la
+propia página del aviso—; su aprobación y cualquier cambio de texto se
+publican como versión nueva (FR-011), sin alterar la versión 1 ya existente
+ni los consentimientos registrados. La adición al alcance cerrado
 del MVP (§I) se valida en la demo con la patrocinadora.
 
 ### Evidencias de RF-06

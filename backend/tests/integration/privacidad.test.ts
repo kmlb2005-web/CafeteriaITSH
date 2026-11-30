@@ -48,6 +48,12 @@ describe('GET /api/privacidad/vigente', () => {
     // el borrador sembrado deja constancia de que no está aprobado (FR-009)
     expect(res.body.contenido).toContain('BORRADOR');
     expect(res.body.vigente_desde).toBeDefined();
+
+    // responde SIEMPRE la versión más alta publicada (FR-011)
+    const filas = await query<RowDataPacket>(
+      'SELECT MAX(version) AS maxima FROM politica_privacidad',
+    );
+    expect(Number(filas[0]?.maxima ?? 0)).toBe(res.body.version);
   });
 });
 

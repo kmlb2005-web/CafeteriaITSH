@@ -141,6 +141,11 @@ documentado.
 - [x] T022 Actualizar `.specify/feature.json` y el conteo de pruebas en
       `AGENTS.md`
 - [x] T023 Ejecutar `node scripts/verify.mjs` en verde (gate final)
+- [x] T024 Redactar el texto completo del aviso y publicarlo como **versión 2**
+      en `migrations/004_aviso_privacidad_v2.sql` (FR-009/FR-011: la versión 1
+      no se edita), aplicarlo con `npm run migrate` y comprobar en
+      `privacidad.test.ts` que la política devuelta es `MAX(version)`
+      — HECHO 2026-11-30: migración aplicada, 7/7 casos en verde
 
 ---
 

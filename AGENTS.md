@@ -39,7 +39,7 @@ App única con rutas por rol (`/admin`, `/caja`, `/cocina`, `/menu`, `/mis-pedid
   el runner self-hosted local `cafeteria-itsh-win`
   (`C:\Users\tsssb\cafeteria-runner`, arrancarlo con `iniciar-runner.ps1`;
   usa MySQL de la máquina y las variables de `runner/.env`, nunca del repo).
-- Conteo a 2026-11-28: **34 archivos de prueba / 206 pruebas** (backend 12/106,
+- Conteo a 2026-11-30: **35 archivos de prueba / 213 pruebas** (backend 13/113,
   frontend 22/100). Prueba aislada: `npx vitest run tests/integration/auth.test.ts`
   (backend) o `npx vitest run src/routes/ProtectedRoute.test.tsx` (frontend).
 - Estado de requisitos y defectos: `docs/Matriz_de_calidad.md`; roadmap de

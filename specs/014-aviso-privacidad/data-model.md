@@ -1,7 +1,8 @@
 # Data Model: Aviso de Privacidad
 
-**Migración**: `migrations/003_politica_privacidad.sql` (aplicar con
-`cd backend && npm run migrate`; ver `migrations/README.md`).
+**Migraciones**: `migrations/003_politica_privacidad.sql` (esquema) y
+`migrations/004_aviso_privacidad_v2.sql` (texto completo del aviso), aplicadas
+con `cd backend && npm run migrate` (ver `migrations/README.md`).
 
 ## Entidades nuevas
 
@@ -19,7 +20,10 @@
 Relación: ninguna hacia otras tablas (catálogo independiente).
 
 **Siembra**: versión 1 con el borrador pendiente de revisión legal (FR-009),
-insertada con guarda `WHERE NOT EXISTS` para que sea idempotente.
+insertada con guarda `WHERE NOT EXISTS` para que sea idempotente. El texto
+completo del aviso se publica como **versión 2** en
+`004_aviso_privacidad_v2.sql` (FR-011: la versión 1 no se edita); la consulta
+pública siempre devuelve `MAX(version)`.
 
 ### `consentimiento_privacidad` — bitácora inmutable de aceptación
 

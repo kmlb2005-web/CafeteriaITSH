@@ -30,7 +30,8 @@ que el alumno conoció el aviso. Entrega valor por sí sola (registro con
 constancia).
 
 **Independent Test**: puede probarse sin interfaz: `GET /api/privacidad/vigente`
-sin sesión devuelve la versión 1 con su contenido; `POST /api/auth/register`
+sin sesión devuelve la versión vigente (la más reciente publicada) con su
+contenido; `POST /api/auth/register`
 sin `acepta_privacidad` responde 400 y **no** crea la cuenta; con
 `acepta_privacidad: true` responde 201, crea la cuenta y deja una fila en
 `consentimiento_privacidad` con la versión vigente y la fecha.
