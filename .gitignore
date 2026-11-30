@@ -13,6 +13,9 @@ frontend/dist/
 backend/dist/
 *.tsbuildinfo
 
+# --- Certificados de BD gestionada (se descargan por entorno, no se versionan) ---
+backend/certs/
+
 # --- Cobertura y reportes ---
 coverage/
 coverage/

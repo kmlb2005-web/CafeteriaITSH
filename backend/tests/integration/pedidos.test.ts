@@ -39,7 +39,8 @@ const RECOLECCION_MUY_CERCA = formatearLocal(
 // Borde del límite (O-01): 9 minutos rechaza y 11 acepta. Nunca se prueba
 // exactamente 10, porque el reloj avanza durante la petición.
 const RECOLECCION_9_MIN = formatearLocal(new Date(Date.now() + 9 * 60 * 1000));
-const RECOLECCION_11_MIN = formatearLocal(new Date(Date.now() + 11 * 60 * 1000));
+// El borde de 11 minutos se calcula dentro de la prueba (ver su it()): el
+// margen es de 1 minuto y la latencia de la BD se lo come si se calcula aquí.
 
 let cookieAdmin = '';
 let cookieCliente = '';
@@ -214,22 +215,27 @@ describe('POST /api/pedidos — creación anticipada (US1, FR-010/FR-011)', () =
   });
 
   it('acepta recogida a 11 minutos, justo sobre el límite (201)', async () => {
+    // Calculado AL EJECUTAR la prueba, no al cargar el módulo: con una BD
+    // gestionada (TiDB) la latencia consume el margen de 1 minuto y el
+    // servidor rechazaría por anticipación insuficiente.
+    const recoleccion11 = formatearLocal(new Date(Date.now() + 11 * 60 * 1000));
+
     // Si la corrida cruza la medianoche, la recogida caería en un día
     // distinto del menú: se omite (mismo criterio que mis-pedidos.test.ts).
-    if (RECOLECCION_11_MIN.slice(0, 10) !== FECHA) return;
+    if (recoleccion11.slice(0, 10) !== FECHA) return;
 
     const res = await request(app)
       .post('/api/pedidos')
       .set('Cookie', cookieCliente)
       .send({
         items: [{ menu_dia_id: idMenuA, cantidad: 1 }],
-        fecha_recoleccion: RECOLECCION_11_MIN,
+        fecha_recoleccion: recoleccion11,
       });
 
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       estado: 'Pendiente',
-      fecha_recoleccion: RECOLECCION_11_MIN,
+      fecha_recoleccion: recoleccion11,
     });
   });
 
