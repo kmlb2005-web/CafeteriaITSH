@@ -1,4 +1,7 @@
 import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/error.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { usuariosRoutes } from './routes/usuarios.routes.js';
@@ -12,8 +15,32 @@ import {
   privacidadRoutes,
 } from './routes/privacidad.routes.js';
 
-export function crearApp(): express.Express {
+/**
+ * Carpeta con el build del frontend que el backend sirve como SPA (FR-026):
+ * un solo origen ⇒ la cookie de sesión funciona sin CORS.
+ * Orden de búsqueda: FRONTEND_DIST (env) y luego las rutas típicas del repo.
+ * Devuelve null si aún no hay build (desarrollo local con Vite aparte).
+ */
+function resolverFrontendDist(): string | null {
+  const candidatos = [
+    env.FRONTEND_DIST,
+    path.resolve(process.cwd(), '../frontend/dist'),
+    path.resolve(process.cwd(), 'frontend/dist'),
+  ].filter((ruta): ruta is string => Boolean(ruta));
+
+  for (const candidato of candidatos) {
+    const ruta = path.resolve(candidato);
+    if (fs.existsSync(path.join(ruta, 'index.html'))) return ruta;
+  }
+  return null;
+}
+
+export function crearApp(opciones: { frontendDist?: string | null } = {}): express.Express {
   const app = express();
+
+  // Detrás del proxy HTTPS del hosting (Render): confía en X-Forwarded-* para
+  // conocer el esquema real de la petición (reglas §13, cookies Secure).
+  if (env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
   app.use(express.json({ limit: '100kb' }));
 
@@ -33,6 +60,36 @@ export function crearApp(): express.Express {
   app.use('/api/pedidos', pedidosRoutes);
   app.use('/api/caja', cajaRoutes);
   app.use('/api/cocina', cocinaRoutes);
+
+  // SPA estática (FR-026): UI y API comparten origen, así la cookie httpOnly
+  // viaja sin CORS. Solo si ya existe el build de frontend; en desarrollo la
+  // UI corre en Vite (5173) y la API responde aquí sola.
+  const dist =
+    opciones.frontendDist === undefined
+      ? resolverFrontendDist()
+      : opciones.frontendDist;
+  if (dist) {
+    app.use(express.static(dist, { index: 'index.html' }));
+    // Fallback: rutas de React Router (p. ej. /caja) devuelven index.html.
+    // No entra: /api/* (el notFound de abajo responde JSON), verbos distintos
+    // de GET/HEAD y pedidos con extensión (un asset faltante debe dar 404,
+    // no HTML que el navegador intentaría parsear como JS/CSS).
+    app.use((req, res, next) => {
+      const segmento = req.path.split('/').pop() ?? '';
+      if (
+        (req.method !== 'GET' && req.method !== 'HEAD') ||
+        req.path === '/api' ||
+        req.path.startsWith('/api/') ||
+        segmento.includes('.')
+      ) {
+        next();
+        return;
+      }
+      res.sendFile(path.join(dist, 'index.html'), (err) => {
+        if (err) next(err);
+      });
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);

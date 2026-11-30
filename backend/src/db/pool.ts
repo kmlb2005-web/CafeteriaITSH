@@ -9,6 +9,8 @@ export const pool: Pool = mysql.createPool({
   waitForConnections: true,
   // NUMERIC/DECIMAL (p. ej. precios) llegan como número, no como string
   decimalNumbers: true,
+  // BD gestionada con TLS (p. ej. TiDB Cloud exige conexión cifrada)
+  ...(env.DATABASE_SSL ? { ssl: {} } : {}),
 });
 
 /** Consulta simple que devuelve filas tipadas. */

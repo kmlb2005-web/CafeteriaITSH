@@ -23,9 +23,12 @@ async function main() {
     process.exit(1);
   }
 
+  // BD gestionada con TLS (p. ej. TiDB Cloud exige conexión cifrada)
+  const ssl = process.env.DATABASE_SSL === 'true' ? {} : undefined;
   const conn = await mysql.createConnection({
     uri: url,
     multipleStatements: true,
+    ...(ssl ? { ssl } : {}),
   });
 
   try {

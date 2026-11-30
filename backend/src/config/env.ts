@@ -26,6 +26,21 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((valor) => valor === 'true'),
+  // Despliegue (FR-026): carpeta con el build del frontend que el backend
+  // sirve como SPA (un solo origen, sin CORS). Opcional: si no existe, la
+  // API responde sola (desarrollo local). El valor vacío de .env.example
+  // cuenta como ausente.
+  FRONTEND_DIST: z.preprocess(
+    (valor) =>
+      typeof valor === 'string' && valor.trim() === '' ? undefined : valor,
+    z.string().min(1).optional(),
+  ),
+  // Despliegue (FR-026): TLS para la base de datos gestionada (p. ej. TiDB
+  // Cloud exige conexión cifrada). false en el MySQL local de desarrollo.
+  DATABASE_SSL: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((valor) => valor === 'true'),
 });
 
 const parsed = envSchema.safeParse(process.env);
