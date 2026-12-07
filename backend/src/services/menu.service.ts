@@ -9,6 +9,7 @@ interface RenglonRow extends RowDataPacket {
   nombre: string;
   categoria: string | null;
   descripcion: string | null;
+  imagen: string | null;
   precio: number;
   disponible: number | boolean;
   especial: number | boolean;
@@ -17,7 +18,7 @@ interface RenglonRow extends RowDataPacket {
 
 const SELECT_RENGLON = `
   SELECT m.id, m.platillo_id, p.nombre, p.categoria, p.descripcion,
-         m.precio, m.disponible, m.especial, p.activo
+         p.imagen, m.precio, m.disponible, m.especial, p.activo
   FROM menu_dia m
   JOIN platillo p ON p.id = m.platillo_id
 `;
@@ -37,6 +38,7 @@ function aAdmin(row: RenglonRow): ItemMenuAdmin {
     nombre: row.nombre,
     categoria: row.categoria,
     descripcion: row.descripcion,
+    imagen: row.imagen,
     precio: row.precio,
     disponible: Boolean(row.disponible),
     especial: Boolean(row.especial),

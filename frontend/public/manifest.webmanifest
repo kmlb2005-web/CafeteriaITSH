@@ -1,0 +1,34 @@
+{
+  "name": "Cafetería ITSH — Pedidos Anticipados",
+  "short_name": "Cafetería ITSH",
+  "description": "Pide tus alimentos y bebidas de la cafetería del ITSH con anticipación.",
+  "lang": "es-MX",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#1E7A46",
+  "background_color": "#F6F1E9",
+  "icons": [
+    {
+      "src": "/icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icono-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

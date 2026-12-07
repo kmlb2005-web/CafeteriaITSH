@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, api } from '../../lib/api'
+import { Alert } from '../../components/ui/alert'
+import { BadgeEstado } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { EstadoVacio } from '../../components/ui/estado-vacio'
 import { Icono, IconoChip } from '../../components/Icono'
 import { Card, CardContent, CardHeader } from '../../components/ui/card'
+import { Skeleton } from '../../components/ui/skeleton'
+import { cn } from '../../lib/utils'
 
 interface PedidoCocina {
   id: number
@@ -20,12 +25,6 @@ interface PedidoCocina {
 const SIGUIENTE: Record<string, { estado: string; etiqueta: string }> = {
   Pagado: { estado: 'En preparación', etiqueta: 'Iniciar preparación' },
   'En preparación': { estado: 'Listo', etiqueta: 'Marcar listo' },
-}
-
-const COLOR_ESTADO: Record<string, string> = {
-  Pagado: 'bg-status-paid',
-  'En preparación': 'bg-status-preparing',
-  Listo: 'bg-status-ready',
 }
 
 /** La cocina se actualiza sola cada 4 s (FR-017, SC-S4-03, research R5). */
@@ -168,59 +167,68 @@ export default function CocinaPage() {
             {pedidos.length === 1 ? 'pedido' : 'pedidos'}
           </span>
         )}
-        <p
-          role="status"
-          className={
-            desconectado
-              ? 'text-xs font-semibold text-destructive'
-              : 'text-xs text-muted-foreground'
-          }
-        >
-          {textoFrescura}
-        </p>
+        {/* Indicador de frescura con punto pulsante; sin `role="status"`
+            para que el skeleton de carga sea la única región viva. */}
+        {desconectado ? (
+          <Alert tono="error" role="status">
+            Sin conexión — reintentando…
+          </Alert>
+        ) : (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 shrink-0 rounded-full bg-primary animate-pulse"
+            />
+            {textoFrescura}
+          </p>
+        )}
       </header>
 
       {aviso && (
-        <p role="alert" className="text-sm font-medium text-destructive">
+        <Alert tono="info" role="alert">
           {aviso}
-        </p>
+        </Alert>
       )}
 
       {cargando && (
-        <p className="text-sm text-muted-foreground">Cargando pedidos…</p>
+        <div role="status">
+          <span className="sr-only">Cargando pedidos…</span>
+          <div
+            aria-hidden="true"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            <Skeleton className="h-44" />
+            <Skeleton className="h-44" />
+            <Skeleton className="h-44" />
+          </div>
+        </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-3" role="alert">
-          <p className="text-sm font-medium text-destructive">{error}</p>
-          <Button
-            type="button"
-            size="touch"
-            variant="outline"
-            onClick={() => {
-              setCargando(true)
-              void recargar()
-            }}
-          >
-            Reintentar
-          </Button>
-        </div>
+        <Alert tono="error" role="alert">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 flex-1">{error}</span>
+            <Button
+              type="button"
+              size="touch"
+              variant="outline"
+              onClick={() => {
+                setCargando(true)
+                void recargar()
+              }}
+            >
+              Reintentar
+            </Button>
+          </div>
+        </Alert>
       )}
 
       {!cargando && !error && pedidos.length === 0 && (
-        <div className="grid place-items-center gap-2 rounded-lg border border-dashed border-border bg-surface-container-low p-8 text-center">
-          <svg
-            className="h-10 w-10 text-primary"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <use href="/icons.svg#icon-pedidos" />
-          </svg>
-          <p className="font-heading text-lg font-bold">¡Todo está al día!</p>
-          <p className="text-sm text-muted-foreground">
-            No hay pedidos en cocina. Los pedidos pagados aparecen aquí solos.
-          </p>
-        </div>
+        <EstadoVacio
+          icono="icon-pedidos"
+          titulo="¡Todo está al día!"
+          descripcion="No hay pedidos en cocina. Los pedidos pagados aparecen aquí solos."
+        />
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -232,18 +240,17 @@ export default function CocinaPage() {
           return (
             <Card
               key={pedido.id}
-              className="acento-superior h-full transition-all duration-200 hover:-translate-y-1 hover:shadow-md"
+              className={cn(
+                'acento-superior h-full transition-all duration-200 hover:-translate-y-1 hover:shadow-md',
+                retrasado && 'border-destructive/50',
+              )}
             >
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-heading text-2xl font-extrabold text-primary">
                     #{pedido.orden}
                   </span>
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold text-white shadow-sm ${COLOR_ESTADO[pedido.estado] ?? 'bg-status-pending'}`}
-                  >
-                    {pedido.estado}
-                  </span>
+                  <BadgeEstado estado={pedido.estado} />
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xl font-bold">
@@ -303,9 +310,10 @@ export default function CocinaPage() {
                     {paso.etiqueta}
                   </Button>
                 ) : (
-                  <p className="text-center text-xs font-semibold text-muted-foreground">
+                  /* Estado final sin CTA: píldora deshabilitada (sin acción) */
+                  <span className="inline-flex min-h-11 items-center justify-center rounded-lg border border-dashed border-border bg-surface-container px-4 text-center text-sm font-semibold text-muted-foreground">
                     Listo — en espera de caja
-                  </p>
+                  </span>
                 )}
               </CardContent>
             </Card>

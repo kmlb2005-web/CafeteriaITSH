@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Alert } from '../../components/ui/alert'
+import { BadgeEstado } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { EstadoVacio } from '../../components/ui/estado-vacio'
 import { IconoChip } from '../../components/Icono'
+import { Skeleton } from '../../components/ui/skeleton'
 import { ApiError, api } from '../../lib/api'
 import { EVENTO_PEDIDOS_ACTUALIZADOS } from '../../lib/eventos'
 
@@ -123,52 +127,46 @@ export default function EntregasPage() {
       </header>
 
       {mensaje && (
-        <p
+        <Alert
+          tono={mensaje.tipo === 'error' ? 'error' : 'exito'}
           role={mensaje.tipo === 'error' ? 'alert' : 'status'}
-          className={
-            mensaje.tipo === 'error'
-              ? 'text-sm font-medium text-destructive'
-              : 'text-sm font-medium text-primary'
-          }
         >
           {mensaje.texto}
-        </p>
+        </Alert>
       )}
 
       {cargando && (
-        <p className="text-sm text-muted-foreground">Cargando pedidos…</p>
+        <div role="status">
+          <span className="sr-only">Cargando pedidos…</span>
+          <div aria-hidden="true" className="grid gap-3">
+            <Skeleton className="h-36" />
+            <Skeleton className="h-36" />
+          </div>
+        </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-3" role="alert">
-          <p className="text-sm font-medium text-destructive">{error}</p>
-          <Button
-            type="button"
-            size="touch"
-            variant="outline"
-            onClick={() => setIntento((n) => n + 1)}
-          >
-            Reintentar
-          </Button>
-        </div>
+        <Alert tono="error" role="alert">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 flex-1">{error}</span>
+            <Button
+              type="button"
+              size="touch"
+              variant="outline"
+              onClick={() => setIntento((n) => n + 1)}
+            >
+              Reintentar
+            </Button>
+          </div>
+        </Alert>
       )}
 
       {!cargando && !error && pedidos !== null && pedidos.length === 0 && (
-        <div className="grid place-items-center gap-2 rounded-lg border border-dashed border-border bg-surface-container-low p-8 text-center">
-          <svg
-            className="h-10 w-10 text-primary"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <use href="/icons.svg#icon-entregas" />
-          </svg>
-          <p className="font-heading text-lg font-bold">
-            ¡Todo está al día!
-          </p>
-          <p className="text-sm text-muted-foreground">
-            No hay pedidos listos por entregar.
-          </p>
-        </div>
+        <EstadoVacio
+          icono="icon-entregas"
+          titulo="¡Todo está al día!"
+          descripcion="No hay pedidos listos por entregar."
+        />
       )}
 
       {!error && pedidos !== null && pedidos.length > 0 && (
@@ -180,23 +178,30 @@ export default function EntregasPage() {
             >
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-mono text-xl font-bold">{p.numero}</p>
-                <span className="rounded-full bg-status-ready px-2 py-0.5 text-xs font-bold text-white shadow-sm">
-                  Listo
-                </span>
+                <BadgeEstado estado="Listo" />
                 <span className="ms-auto text-xs text-muted-foreground">
                   {formatearHora(p.creado_en)}
                 </span>
               </div>
-              <p className="text-sm text-muted-foreground">
-                {p.cliente_nombre ?? 'Sin nombre'} ·{' '}
-                {p.partidas
-                  .map((partida) => `${partida.cantidad}× ${partida.nombre}`)
-                  .join(', ')}
-              </p>
+              {/* Cliente y partidas en una sola línea de lectura: cada fila
+                  conserva "2× Nombre" contiguo para lectores y pruebas. */}
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">
+                  {p.cliente_nombre ?? 'Sin nombre'}
+                </span>
+                <ul className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  {p.partidas.map((partida, indice) => (
+                    <li key={`${indice}-${partida.nombre}`}>
+                      {`${partida.cantidad}× ${partida.nombre}`}
+                    </li>
+                  ))}
+                </ul>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
                   size="touch"
+                  variant="default"
                   className="min-h-12"
                   disabled={ocupado}
                   aria-label={`Entregar ${p.numero}`}
@@ -207,7 +212,7 @@ export default function EntregasPage() {
                 <Button
                   type="button"
                   size="touch"
-                  variant="outline"
+                  variant="destructive"
                   className="min-h-12"
                   disabled={ocupado}
                   aria-label={`Cancelar ${p.numero}`}

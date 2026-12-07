@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ApiError, api } from '../../lib/api'
+import { Alert } from '../../components/ui/alert'
+import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { ChipFiltro } from '../../components/ui/chip'
 import { Icono, IconoChip } from '../../components/Icono'
 import {
   Card,
@@ -9,14 +12,25 @@ import {
   CardHeader,
   CardTitle,
 } from '../../components/ui/card'
+import { EstadoVacio } from '../../components/ui/estado-vacio'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
+import { Skeleton } from '../../components/ui/skeleton'
+import { Textarea } from '../../components/ui/textarea'
+import {
+  ErrorImagen,
+  comprimirImagen,
+  urlVistaPrevia,
+  validarArchivoImagen,
+} from '../../lib/imagen'
 
 interface Platillo {
   id: number
   nombre: string
   categoria: string | null
   descripcion: string | null
+  /** Ruta `/uploads/...` o `null` si no tiene foto (spec 015, FR-008). */
+  imagen: string | null
   activo: boolean
 }
 
@@ -32,6 +46,9 @@ const FORM_VACIO: EstadoFormulario = {
   descripcion: '',
 }
 
+/** Acepta sólo los formatos que el servidor valida por firma mágica. */
+const ACEPTAR_IMAGEN = 'image/jpeg,image/png,image/webp'
+
 /** Catálogo de platillos del administrador (FR-006). */
 export default function PlatillosPage() {
   const [platillos, setPlatillos] = useState<Platillo[]>([])
@@ -45,6 +62,21 @@ export default function PlatillosPage() {
   const [error, setError] = useState<string | null>(null)
   const [exito, setExito] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const [confirmandoId, setConfirmandoId] = useState<number | null>(null)
+  // Imagen del formulario (spec 015): archivo elegido, vista previa y la
+  // imagen ya guardada del platillo que se está editando.
+  const [archivoImagen, setArchivoImagen] = useState<File | null>(null)
+  const [vistaPrevia, setVistaPrevia] = useState<string | null>(null)
+  const [imagenActual, setImagenActual] = useState<string | null>(null)
+  const [quitarImagen, setQuitarImagen] = useState(false)
+  const [errorImagen, setErrorImagen] = useState<string | null>(null)
+
+  /** Libera la object URL de la vista previa al cambiar o desmontar. */
+  useEffect(() => {
+    return () => {
+      if (vistaPrevia) URL.revokeObjectURL(vistaPrevia)
+    }
+  }, [vistaPrevia])
 
   const cargar = useCallback(async () => {
     setCargando(true)
@@ -73,24 +105,64 @@ export default function PlatillosPage() {
 
   function comenzarEdicion(p: Platillo): void {
     limpiarMensajes()
+    setConfirmandoId(null)
     setEditandoId(p.id)
     setFormulario({
       nombre: p.nombre,
       categoria: p.categoria ?? '',
       descripcion: p.descripcion ?? '',
     })
+    limpiarImagen()
+    setImagenActual(p.imagen)
   }
 
   function cancelar(): void {
     limpiarMensajes()
+    setConfirmandoId(null)
     setEditandoId(null)
     setFormulario(FORM_VACIO)
+    limpiarImagen()
+    setImagenActual(null)
   }
 
   function nuevoPlatillo(): void {
     limpiarMensajes()
+    setConfirmandoId(null)
     setEditandoId(null)
     setFormulario(FORM_VACIO)
+    limpiarImagen()
+    setImagenActual(null)
+  }
+
+  /** Vacía el campo de imagen sin tocar la vista previa ya liberada. */
+  function limpiarImagen(): void {
+    setArchivoImagen(null)
+    setVistaPrevia(null)
+    setQuitarImagen(false)
+    setErrorImagen(null)
+  }
+
+  /** Valida el archivo elegido y muestra su vista previa (FR-008). */
+  async function elegirImagen(archivo: File | undefined): Promise<void> {
+    setErrorImagen(null)
+    if (!archivo) {
+      limpiarImagen()
+      return
+    }
+    try {
+      validarArchivoImagen(archivo)
+    } catch (err) {
+      limpiarImagen()
+      setErrorImagen(
+        err instanceof ErrorImagen
+          ? err.message
+          : 'No se pudo leer la imagen; elige otro archivo.',
+      )
+      return
+    }
+    setArchivoImagen(archivo)
+    setQuitarImagen(false)
+    setVistaPrevia(urlVistaPrevia(archivo))
   }
 
   async function onSubmit(evento: FormEvent<HTMLFormElement>): Promise<void> {
@@ -102,8 +174,20 @@ export default function PlatillosPage() {
       return
     }
 
+    // Archivo inválido elegido: no se hace la petición (spec 015, US1 SC-3).
+    // El mensaje ya está visible en el alert del campo de imagen.
+    if (errorImagen) return
+
     setEnviando(true)
     try {
+      // Comprimir antes de enviar: la data URL viaja dentro del JSON (FR-007)
+      let imagen: string | null | undefined
+      if (archivoImagen) {
+        imagen = await comprimirImagen(archivoImagen)
+      } else if (editandoId !== null && quitarImagen) {
+        imagen = null
+      }
+
       let mensaje = ''
       if (editandoId === null) {
         await api<Platillo>('/api/admin/platillos', {
@@ -112,6 +196,7 @@ export default function PlatillosPage() {
             nombre: formulario.nombre.trim(),
             categoria: formulario.categoria.trim() || undefined,
             descripcion: formulario.descripcion.trim() || undefined,
+            ...(imagen ? { imagen } : {}),
           }),
         })
         mensaje = 'Platillo creado correctamente.'
@@ -122,6 +207,7 @@ export default function PlatillosPage() {
             nombre: formulario.nombre.trim(),
             categoria: formulario.categoria.trim(),
             descripcion: formulario.descripcion.trim(),
+            ...(imagen !== undefined ? { imagen } : {}),
           }),
         })
         mensaje = 'Platillo actualizado correctamente.'
@@ -133,7 +219,9 @@ export default function PlatillosPage() {
       await cargar()
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : 'No se pudo guardar el platillo.',
+        err instanceof ApiError || err instanceof ErrorImagen
+          ? err.message
+          : 'No se pudo guardar el platillo.',
       )
     } finally {
       setEnviando(false)
@@ -142,6 +230,7 @@ export default function PlatillosPage() {
 
   async function alternarActivo(p: Platillo): Promise<void> {
     limpiarMensajes()
+    setConfirmandoId(null)
     try {
       await api<Platillo>(`/api/admin/platillos/${p.id}`, {
         method: 'PATCH',
@@ -198,13 +287,9 @@ export default function PlatillosPage() {
           </Button>
         </CardHeader>
         <CardContent className="grid gap-3">
-          {exito && (
-            <p role="status" className="text-sm font-medium text-primary">
-              {exito}
-            </p>
-          )}
+          {exito && <Alert tono="exito">{exito}</Alert>}
 
-          {!cargando && !errorCarga && platillos.length > 0 && (
+          {!errorCarga && platillos.length > 0 && (
             <div className="grid gap-2">
               <label htmlFor="buscar-platillo" className="sr-only">
                 Buscar platillo
@@ -232,45 +317,38 @@ export default function PlatillosPage() {
               aria-label="Categorías"
               className="flex gap-2 overflow-x-auto pb-1"
             >
-              <button
-                type="button"
-                aria-pressed={categoria === null}
+              <ChipFiltro
+                activo={categoria === null}
                 onClick={() => setCategoria(null)}
-                className={
-                  categoria === null
-                    ? 'inline-flex min-h-11 items-center rounded-full border border-primary bg-primary/10 px-4 text-sm font-semibold text-primary'
-                    : 'inline-flex min-h-11 items-center rounded-full border border-border bg-surface-container-low px-4 text-sm font-semibold text-foreground hover:bg-muted'
-                }
               >
                 Todas
-              </button>
+              </ChipFiltro>
               {categorias.map((c) => (
-                <button
+                <ChipFiltro
                   key={c}
-                  type="button"
-                  aria-pressed={categoria === c}
+                  activo={categoria === c}
                   onClick={() => setCategoria(c)}
-                  className={
-                    categoria === c
-                      ? 'inline-flex min-h-11 items-center rounded-full border border-primary bg-primary/10 px-4 text-sm font-semibold text-primary'
-                      : 'inline-flex min-h-11 items-center rounded-full border border-border bg-surface-container-low px-4 text-sm font-semibold text-foreground hover:bg-muted'
-                  }
                 >
                   {c}
-                </button>
+                </ChipFiltro>
               ))}
             </div>
           )}
 
-          {cargando ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Cargando catálogo…
-            </p>
+          {cargando && !exito ? (
+            <div role="status">
+              <span className="sr-only">Cargando catálogo…</span>
+              <div aria-hidden="true" className="grid gap-3">
+                <Skeleton className="h-20" />
+                <Skeleton className="h-20" />
+                <Skeleton className="h-20" />
+              </div>
+            </div>
           ) : errorCarga ? (
             <div className="grid justify-items-start gap-3 py-4">
-              <p role="alert" className="text-sm font-medium text-destructive">
+              <Alert tono="error" role="alert">
                 {errorCarga}
-              </p>
+              </Alert>
               <Button
                 type="button"
                 variant="outline"
@@ -280,28 +358,32 @@ export default function PlatillosPage() {
               </Button>
             </div>
           ) : platillos.length === 0 ? (
-            <div className="grid justify-items-start gap-3 py-4">
-              <p className="text-sm text-muted-foreground">
-                Aún no hay platillos. Crea el primero.
-              </p>
+            <EstadoVacio
+              icono="icon-platillos"
+              titulo="Aún no hay platillos. Crea el primero."
+            >
               <Button type="button" size="touch" onClick={nuevoPlatillo}>
                 Nuevo platillo
               </Button>
-            </div>
+            </EstadoVacio>
           ) : visibles.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {texto === ''
-                ? 'Sin platillos en esta categoría.'
-                : `Sin resultados para “${busqueda.trim()}”.`}
-            </p>
+            <EstadoVacio
+              icono="icon-buscar"
+              titulo={
+                texto === ''
+                  ? 'Sin platillos en esta categoría.'
+                  : `Sin resultados para “${busqueda.trim()}”.`
+              }
+            />
           ) : (
             <ul className="grid gap-2 sm:grid-cols-2">
               {visibles.map((p) => (
                 <li
                   key={p.id}
-                  className="grid gap-2 rounded-md border border-border bg-surface-container-low px-3 py-2"
+                  className="grid gap-2 rounded-lg border border-border bg-surface-container-low px-3 py-2.5"
                 >
                   <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2">
+                    <MiniaturaPlatillo imagen={p.imagen} nombre={p.nombre} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">
                         {p.nombre}
@@ -310,19 +392,19 @@ export default function PlatillosPage() {
                         {p.descripcion ?? 'Sin descripción'}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+                    <Badge variant="secondary" className="shrink-0">
                       {p.categoria ?? 'Sin categoría'}
-                    </span>
-                    <span
+                    </Badge>
+                    <Badge
                       className={
                         p.activo
-                          ? 'shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary'
-                          : 'shrink-0 rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive'
+                          ? 'shrink-0 bg-primary/15 text-primary'
+                          : 'shrink-0 bg-destructive/15 text-destructive'
                       }
                     >
                       {p.activo ? 'Activo' : 'Inactivo'}
-                    </span>
-                    <div className="flex shrink-0 gap-2">
+                    </Badge>
+                    <div className="flex shrink-0 flex-wrap gap-2">
                       <Button
                         type="button"
                         variant="outline"
@@ -335,12 +417,48 @@ export default function PlatillosPage() {
                         type="button"
                         variant={p.activo ? 'destructive' : 'secondary'}
                         size="touch"
-                        onClick={() => void alternarActivo(p)}
+                        onClick={() => {
+                          if (p.activo) {
+                            // Desactivar es destructivo: pide confirmación en línea
+                            limpiarMensajes()
+                            setConfirmandoId(p.id)
+                          } else {
+                            void alternarActivo(p)
+                          }
+                        }}
                       >
                         {p.activo ? 'Desactivar' : 'Activar'}
                       </Button>
                     </div>
                   </div>
+
+                  {confirmandoId === p.id && (
+                    <div
+                      role="alert"
+                      className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-surface-container-low p-2"
+                    >
+                      <p className="min-w-0 flex-1 text-sm">
+                        ¿Desactivar <strong>{p.nombre}</strong>? Dejará de
+                        aparecer en nuevas consultas.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="touch"
+                        onClick={() => void alternarActivo(p)}
+                      >
+                        Sí, desactivar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="touch"
+                        onClick={() => setConfirmandoId(null)}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -385,8 +503,9 @@ export default function PlatillosPage() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="descripcion">Descripción</Label>
-              <Input
+              <Textarea
                 id="descripcion"
+                rows={3}
                 value={formulario.descripcion}
                 onChange={(e) =>
                   setFormulario((f) => ({ ...f, descripcion: e.target.value }))
@@ -394,14 +513,68 @@ export default function PlatillosPage() {
               />
             </div>
 
+            <div className="grid gap-2">
+              <Label htmlFor="imagen">Imagen</Label>
+              <div className="flex items-start gap-3">
+                {(vistaPrevia ?? (quitarImagen ? null : imagenActual)) && (
+                  <img
+                    src={vistaPrevia ?? imagenActual ?? ''}
+                    alt={`Vista previa de ${formulario.nombre || 'nuevo platillo'}`}
+                    className="h-16 w-16 shrink-0 rounded-lg border border-border object-cover"
+                    onError={(e) => {
+                      // la ruta guardada ya no existe (p. ej. disco efímero)
+                      e.currentTarget.style.display = 'none'
+                    }}
+                  />
+                )}
+                <div className="grid min-w-0 gap-1">
+                  <Input
+                    id="imagen"
+                    type="file"
+                    accept={ACEPTAR_IMAGEN}
+                    onChange={(e) => void elegirImagen(e.target.files?.[0])}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    JPG, PNG o WebP; se comprime automáticamente.
+                  </p>
+                </div>
+              </div>
+              {editandoId !== null &&
+                imagenActual !== null &&
+                !archivoImagen &&
+                !quitarImagen && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setQuitarImagen(true)
+                      setVistaPrevia(null)
+                    }}
+                  >
+                    Quitar imagen
+                  </Button>
+                )}
+              {quitarImagen && (
+                <p className="text-xs text-muted-foreground">
+                  La imagen se quitará al guardar los cambios.
+                </p>
+              )}
+              {errorImagen && (
+                <Alert tono="error" role="alert">
+                  {errorImagen}
+                </Alert>
+              )}
+            </div>
+
             {error && (
-              <p role="alert" className="text-sm font-medium text-destructive">
+              <Alert tono="error" role="alert">
                 {error}
-              </p>
+              </Alert>
             )}
 
             <div className="flex gap-2">
-              <Button type="submit" disabled={enviando} className="flex-1">
+              <Button type="submit" size="touch" disabled={enviando} className="flex-1">
                 {enviando
                   ? 'Guardando…'
                   : editandoId === null
@@ -418,5 +591,32 @@ export default function PlatillosPage() {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+/**
+ * Miniatura del catálogo (spec 015, FR-008): muestra la foto si existe y
+ * degrada al ícono de categoría si la ruta ya no responde (p. ej. archivos
+ * perdidos por disco efímero, research R10).
+ */
+function MiniaturaPlatillo({
+  imagen,
+  nombre,
+}: {
+  imagen: string | null
+  nombre: string
+}) {
+  const [rota, setRota] = useState(false)
+  if (!imagen || rota) {
+    return <IconoChip id="icon-platillos" className="shrink-0" />
+  }
+  return (
+    <img
+      src={imagen}
+      alt={`Foto de ${nombre}`}
+      loading="lazy"
+      className="h-11 w-11 shrink-0 rounded-lg border border-border object-cover"
+      onError={() => setRota(true)}
+    />
   )
 }

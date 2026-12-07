@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, api } from '../../lib/api'
+import { Alert } from '../../components/ui/alert'
+import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { EstadoVacio } from '../../components/ui/estado-vacio'
+import { Skeleton } from '../../components/ui/skeleton'
 import { IconoChip } from '../../components/Icono'
 import {
   Card,
@@ -68,14 +72,19 @@ export default function ConsentimientosPage() {
         </CardHeader>
         <CardContent className="grid gap-3">
           {cargando ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Cargando consentimientos…
-            </p>
+            <div role="status">
+              <span className="sr-only">Cargando consentimientos…</span>
+              <div aria-hidden="true" className="grid gap-2">
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+                <Skeleton className="h-16" />
+              </div>
+            </div>
           ) : errorCarga ? (
             <div className="grid justify-items-start gap-3 py-4">
-              <p role="alert" className="text-sm font-medium text-destructive">
+              <Alert tono="error" role="alert">
                 {errorCarga}
-              </p>
+              </Alert>
               <Button
                 type="button"
                 variant="outline"
@@ -85,15 +94,17 @@ export default function ConsentimientosPage() {
               </Button>
             </div>
           ) : consentimientos.length === 0 ? (
-            <p className="py-4 text-sm text-muted-foreground">
-              Todavía no hay consentimientos registrados.
-            </p>
+            <EstadoVacio
+              icono="icon-info"
+              titulo="Todavía no hay consentimientos registrados."
+              descripcion="Cuando un usuario acepte el aviso de privacidad aparecerá aquí."
+            />
           ) : (
             <ul className="grid gap-2">
               {consentimientos.map((c) => (
                 <li
                   key={`${c.usuario_id}-${c.aceptado_en}`}
-                  className="grid gap-2 rounded-md border border-border bg-surface-container-low px-3 py-2"
+                  className="grid gap-2 rounded-lg border border-border bg-surface-container-low px-3 py-2 transition-colors hover:border-primary/30"
                 >
                   <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2">
                     <div className="min-w-0 flex-1">
@@ -104,12 +115,12 @@ export default function ConsentimientosPage() {
                         {c.correo}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+                    <Badge className="shrink-0 bg-primary/10 text-primary">
                       Versión {c.version}
-                    </span>
-                    <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+                    </Badge>
+                    <Badge variant="secondary" className="shrink-0">
                       {ORIGEN_ETIQUETA[c.origen] ?? c.origen}
-                    </span>
+                    </Badge>
                     <span className="shrink-0 text-xs text-muted-foreground">
                       {new Date(c.aceptado_en).toLocaleString('es-MX')}
                     </span>

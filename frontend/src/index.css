@@ -25,6 +25,9 @@
   --color-primary-foreground: #ffffff;
   --color-secondary: #8a6a4f;
   --color-secondary-foreground: #ffffff;
+  /* Espresso (DESIGN.md): acento cálido para "Especial" y énfasis. */
+  --color-tertiary: #6b3f23;
+  --color-tertiary-foreground: #ffffff;
   --color-destructive: #b91c1c;
   --color-destructive-foreground: #ffffff;
   --color-ring: #1e7a46;
@@ -64,6 +67,7 @@
   h2,
   h3 {
     font-family: var(--font-heading);
+    letter-spacing: -0.01em;
   }
 
   ::selection {

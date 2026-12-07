@@ -27,6 +27,8 @@ export interface Platillo {
   nombre: string;
   categoria: string | null;
   descripcion: string | null;
+  /** Ruta pública `/uploads/platillos/...` o `null` si no tiene foto (spec 015). */
+  imagen: string | null;
   activo: boolean;
 }
 
@@ -37,6 +39,8 @@ export interface ItemMenu {
   nombre: string;
   categoria: string | null;
   descripcion: string | null;
+  /** Foto del platillo (`/uploads/...`) o `null` (spec 015, FR-006). */
+  imagen: string | null;
   precio: number;
   disponible: boolean;
   especial: boolean;

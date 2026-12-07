@@ -13,6 +13,9 @@ frontend/dist/
 backend/dist/
 *.tsbuildinfo
 
+# --- Imágenes subidas por el admin (specs/015-pwa-imagenes-platillos) ---
+backend/uploads/
+
 # --- Certificados de BD gestionada (se descargan por entorno, no se versionan) ---
 backend/certs/
 

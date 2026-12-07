@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
 import { CheckoutBar } from '../../components/CheckoutBar'
+import { EncabezadoVuelta } from '../../components/EncabezadoVuelta'
+import { Icono, type IconoId } from '../../components/Icono'
+import { Alert } from '../../components/ui/alert'
+import { BadgeEstado } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
-import { Icono, IconoChip, type IconoId } from '../../components/Icono'
 import {
   Card,
   CardContent,
@@ -10,8 +18,10 @@ import {
   CardHeader,
   CardTitle,
 } from '../../components/ui/card'
+import { ChipFiltro } from '../../components/ui/chip'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
+import { Skeleton } from '../../components/ui/skeleton'
 import { ApiError, api } from '../../lib/api'
 
 interface ItemMenu {
@@ -252,14 +262,17 @@ export default function CajaPage() {
     setVista('catalogo')
   }
 
-  function claseMensaje(): string {
-    return mensaje?.tipo === 'error'
-      ? 'text-sm font-medium text-destructive'
-      : 'text-sm font-medium text-primary'
+  /** Mensaje de la operación como `Alert` (mismo texto y rol `alert`). */
+  function alertaMensaje(): ReactNode {
+    return (
+      <Alert tono={mensaje?.tipo === 'error' ? 'error' : 'exito'} role="alert">
+        {mensaje?.texto}
+      </Alert>
+    )
   }
 
   const bloquePendiente = ultimo && !ultimo.pagado && (
-    <div className="grid gap-2 rounded-md border border-destructive/40 bg-surface-container-low p-3">
+    <div className="grid gap-2 rounded-xl border border-destructive/40 bg-surface-container-low p-3">
       <p className="font-mono text-xl font-bold">{ultimo.pedido.numero}</p>
       <p className="text-sm font-medium text-destructive">
         El pedido quedó Pendiente: el cobro no pasó.
@@ -289,38 +302,14 @@ export default function CajaPage() {
   /** Pantalla 3: resumen de cobro (vista interna). */
   if (vista === 'resumen') {
     return (
-      <div className="grid gap-4">
-        <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="touch"
-            className="h-11 w-11 px-0"
-            aria-label="Volver al catálogo"
-            onClick={volverAlCatalogo}
-          >
-            <svg
-              className="h-6 w-6"
-              aria-hidden="true"
-              focusable="false"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M15 5.5 8.5 12l6.5 6.5" />
-            </svg>
-          </Button>
-          <IconoChip id="icon-caja" tono="solido" className="h-11 w-11" />
-          <div className="min-w-0">
-            <h1 className="font-heading text-2xl font-bold">Cobro</h1>
-            <p className="text-xs text-muted-foreground">
-              Revisa el pedido antes de cobrar
-            </p>
-          </div>
-        </div>
+      <div className="grid gap-4 entrada">
+        <EncabezadoVuelta
+          titulo="Cobro"
+          subtitulo="Revisa el pedido antes de cobrar"
+          icono="icon-caja"
+          onVolver={volverAlCatalogo}
+          etiquetaVolver="Volver al catálogo"
+        />
 
         <Card>
           <CardHeader>
@@ -342,7 +331,7 @@ export default function CajaPage() {
                 {seleccionados.map((i) => (
                   <li
                     key={i.id}
-                    className="flex min-h-14 items-center gap-3 rounded-md border border-border bg-surface-container-low px-3 py-2"
+                    className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface-container-low px-3 py-2 transition-all duration-200 hover:border-primary/40"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">
@@ -381,23 +370,18 @@ export default function CajaPage() {
               El pedido se registra y cobra en un solo paso.
             </p>
 
-            {mensaje && (
-              <p role="alert" className={claseMensaje()}>
-                {mensaje.texto}
-              </p>
-            )}
+            {mensaje && alertaMensaje()}
 
             {bloquePendiente ? (
               bloquePendiente
             ) : ultimo?.pagado ? (
-              <div className="grid gap-3 rounded-md border border-primary/40 bg-surface-container-low p-3">
+              <div className="grid gap-3 rounded-xl border border-primary/40 bg-primary/5 p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-mono text-xl font-bold">
                     {ultimo.pedido.numero}
                   </p>
-                  <span className="rounded-full bg-status-paid px-2 py-0.5 text-xs font-bold text-white shadow-sm">
-                    Pagado
-                  </span>
+                  {/* Pill de estado: mismo color de la paleta (Pagado) */}
+                  <BadgeEstado estado="Pagado" />
                 </div>
                 <Button
                   type="button"
@@ -428,34 +412,13 @@ export default function CajaPage() {
   /** Pantalla 2: catálogo y carrito. */
   return (
     <div className="grid gap-4 entrada">
-      <div className="flex items-center gap-3">
-        <Link
-          to="/caja"
-          aria-label="Volver al inicio de caja"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted"
-        >
-          <svg
-            className="h-6 w-6"
-            aria-hidden="true"
-            focusable="false"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M15 5.5 8.5 12l6.5 6.5" />
-          </svg>
-        </Link>
-        <IconoChip id="icon-menu" tono="solido" className="h-11 w-11" />
-        <div className="min-w-0">
-          <h1 className="font-heading text-2xl font-bold">Nuevo pedido</h1>
-          <p className="text-xs text-muted-foreground">
-            Toca la cantidad de cada platillo y cobra en un solo paso
-          </p>
-        </div>
-      </div>
+      <EncabezadoVuelta
+        titulo="Nuevo pedido"
+        subtitulo="Toca la cantidad de cada platillo y cobra en un solo paso"
+        icono="icon-menu"
+        to="/caja"
+        etiquetaVolver="Volver al inicio de caja"
+      />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <Card>
@@ -509,60 +472,49 @@ export default function CajaPage() {
                 aria-label="Categorías"
                 className="flex gap-2 overflow-x-auto pb-1"
               >
-                <button
-                  type="button"
-                  aria-pressed={categoria === null}
+                <ChipFiltro
+                  activo={categoria === null}
                   onClick={() => setCategoria(null)}
-                  className={
-                    categoria === null
-                      ? 'inline-flex min-h-11 items-center rounded-full border border-primary bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/30'
-                      : 'inline-flex min-h-11 items-center rounded-full border border-border bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-all duration-200 hover:border-primary/50 hover:bg-muted active:scale-95'
-                  }
                 >
                   Todas
-                </button>
+                </ChipFiltro>
                 {categorias.map((c) => (
-                  <button
+                  <ChipFiltro
                     key={c}
-                    type="button"
-                    aria-pressed={categoria === c}
+                    activo={categoria === c}
                     onClick={() => setCategoria(c)}
-                    className={
-                      categoria === c
-                        ? 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/30'
-                        : 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-all duration-200 hover:border-primary/50 hover:bg-muted active:scale-95'
-                    }
                   >
-                    <svg
-                      className="h-4 w-4"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <use href={`/icons.svg#${iconoCategoria(c)}`} />
-                    </svg>
+                    <Icono id={iconoCategoria(c)} className="h-4 w-4" />
                     {c}
-                  </button>
+                  </ChipFiltro>
                 ))}
               </div>
             )}
 
             {cargandoMenu && (
-              <p className="text-sm text-muted-foreground">Cargando menú…</p>
+              <div role="status">
+                <span className="sr-only">Cargando menú…</span>
+                <div aria-hidden="true" className="grid gap-3">
+                  <Skeleton className="h-20" />
+                  <Skeleton className="h-20" />
+                  <Skeleton className="h-20" />
+                </div>
+              </div>
             )}
             {errorMenu && (
-              <div className="flex items-center gap-3" role="alert">
-                <p className="text-sm font-medium text-destructive">
-                  {errorMenu}
-                </p>
-                <Button
-                  type="button"
-                  size="touch"
-                  variant="outline"
-                  onClick={() => setIntentoMenu((n) => n + 1)}
-                >
-                  Reintentar
-                </Button>
-              </div>
+              <Alert tono="error" role="alert">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1">{errorMenu}</span>
+                  <Button
+                    type="button"
+                    size="touch"
+                    variant="outline"
+                    onClick={() => setIntentoMenu((n) => n + 1)}
+                  >
+                    Reintentar
+                  </Button>
+                </div>
+              </Alert>
             )}
             {!cargandoMenu && !errorMenu && menu.length === 0 && (
               <p className="text-sm text-muted-foreground">
@@ -582,7 +534,7 @@ export default function CajaPage() {
               {visibles.map((item) => (
                 <li
                   key={item.id}
-                  className="flex min-h-14 flex-wrap items-center gap-3 rounded-md border border-border bg-surface-container-low px-3 py-2"
+                  className="flex min-h-14 flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-container-low px-3 py-2 transition-all duration-200 hover:border-primary/40"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">
@@ -645,11 +597,7 @@ export default function CajaPage() {
                 </span>
               </p>
 
-              {mensaje && (
-                <p role="alert" className={claseMensaje()}>
-                  {mensaje.texto}
-                </p>
-              )}
+              {mensaje && alertaMensaje()}
 
               {bloquePendiente ? (
                 bloquePendiente

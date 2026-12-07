@@ -18,6 +18,17 @@ export const esquemaFecha = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener el formato YYYY-MM-DD.')
   .refine((f) => !Number.isNaN(Date.parse(f)), 'Fecha inválida.');
 
+/**
+ * Data URL de imagen aceptada (spec 015, FR-001): aquí sólo se descarta lo
+ * que ni siquiera parece un data URL base64; el formato exacto y la firma
+ * real del archivo se validan en `imagenes.service.ts` al decodificar, para
+ * que el error sea `imagen_invalida` (contracts §1) en lugar de un
+ * `validacion` genérico de zod.
+ */
+export const esquemaImagen = z
+  .string()
+  .regex(/^data:[^,;]+;base64,[A-Za-z0-9+/=]*$/, 'La imagen debe ser JPG, PNG o WebP.');
+
 export const esquemaPlatilloCrear = z.object({
   nombre: z
     .string()
@@ -26,6 +37,7 @@ export const esquemaPlatilloCrear = z.object({
     .max(100, 'El nombre es demasiado largo.'),
   categoria: z.string().trim().max(50, 'La categoría es demasiado larga.').optional(),
   descripcion: z.string().trim().max(500, 'La descripción es demasiado larga.').optional(),
+  imagen: esquemaImagen.optional(),
 });
 
 export const esquemaPlatilloEditar = z
@@ -33,6 +45,7 @@ export const esquemaPlatilloEditar = z
     nombre: esquemaPlatilloCrear.shape.nombre.optional(),
     categoria: esquemaPlatilloCrear.shape.categoria,
     descripcion: esquemaPlatilloCrear.shape.descripcion,
+    imagen: esquemaImagen.nullable().optional(),
     activo: z.boolean().optional(),
   })
   .refine((datos) => Object.values(datos).some((v) => v !== undefined), {

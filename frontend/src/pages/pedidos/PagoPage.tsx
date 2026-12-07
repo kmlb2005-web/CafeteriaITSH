@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, api } from '../../lib/api'
+import { Alert } from '../../components/ui/alert'
 import { Button } from '../../components/ui/button'
+import { Spinner } from '../../components/ui/spinner'
 import { Icono, IconoChip } from '../../components/Icono'
 import {
   Card,
@@ -139,12 +141,11 @@ export default function PagoPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Link
-            to={`/pedido/${pedido.id}/confirmacion`}
-            className="font-semibold text-primary hover:underline"
-          >
-            Ver confirmación
-          </Link>
+          <Button asChild>
+            <Link to={`/pedido/${pedido.id}/confirmacion`}>
+              Ver confirmación
+            </Link>
+          </Button>
         </CardContent>
       </Card>
     )
@@ -162,12 +163,9 @@ export default function PagoPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Link
-            to="/mis-pedidos"
-            className="font-semibold text-primary hover:underline"
-          >
-            Ver mis pedidos
-          </Link>
+          <Button asChild>
+            <Link to="/mis-pedidos">Ver mis pedidos</Link>
+          </Button>
         </CardContent>
       </Card>
     )
@@ -200,21 +198,19 @@ export default function PagoPage() {
             (demo) y solo devuelve una referencia.
           </p>
 
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex cursor-pointer items-start gap-2 rounded-lg p-2 text-sm transition-colors duration-200 hover:bg-muted">
             <input
               type="checkbox"
               checked={simularRechazo}
               onChange={(e) => setSimularRechazo(e.target.checked)}
+              className="mt-0.5 size-5 shrink-0 accent-primary"
             />
             Simular rechazo (demo)
           </label>
 
           {error && (
-            <div
-              role="alert"
-              className="grid gap-3 rounded-md border border-destructive/40 bg-surface-container-low p-3"
-            >
-              <p className="text-sm font-medium text-destructive">{error}</p>
+            <Alert tono="error" role="alert" className="grid gap-3">
+              <p className="text-sm font-medium">{error}</p>
               <p className="text-sm text-muted-foreground">
                 Tu pedido{' '}
                 <span className="font-mono font-semibold">{pedido.numero}</span>{' '}
@@ -241,7 +237,7 @@ export default function PagoPage() {
                   Cancelar pedido
                 </Button>
               </div>
-            </div>
+            </Alert>
           )}
 
           {!error && (
@@ -254,27 +250,7 @@ export default function PagoPage() {
             >
               {pagando ? (
                 <span role="status" className="inline-flex items-center gap-2">
-                  <svg
-                    className="h-4 w-4 animate-spin"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    />
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z"
-                    />
-                  </svg>
+                  <Spinner className="h-4 w-4" />
                   Procesando tu pago…
                 </span>
               ) : (

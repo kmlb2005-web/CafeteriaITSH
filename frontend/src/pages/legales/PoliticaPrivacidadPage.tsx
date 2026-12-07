@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError, api } from '../../lib/api'
 import { Button } from '../../components/ui/button'
+import { Skeleton } from '../../components/ui/skeleton'
 import { IconoChip } from '../../components/Icono'
 import {
   Card,
@@ -74,9 +75,14 @@ export default function PoliticaPrivacidadPage() {
         </CardHeader>
         <CardContent className="grid gap-4">
           {cargando ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Cargando el aviso…
-            </p>
+            // Skeleton dentro de la Card: el layout no colapsa al cargar
+            <div role="status">
+              <span className="sr-only">Cargando el aviso…</span>
+              <div aria-hidden="true" className="grid gap-3">
+                <Skeleton className="h-6 w-2/3" />
+                <Skeleton className="h-32" />
+              </div>
+            </div>
           ) : error ? (
             <div className="grid justify-items-start gap-3 py-4">
               <p role="alert" className="text-sm font-medium text-destructive">
@@ -97,12 +103,9 @@ export default function PoliticaPrivacidadPage() {
           )}
 
           <div className="border-t border-border pt-4">
-            <Link
-              to="/login"
-              className="font-semibold text-primary underline-offset-4 hover:underline"
-            >
-              Volver al inicio de sesión
-            </Link>
+            <Button asChild>
+              <Link to="/login">Volver al inicio de sesión</Link>
+            </Button>
           </div>
         </CardContent>
       </Card>

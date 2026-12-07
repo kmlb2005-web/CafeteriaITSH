@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../../components/ui/button'
+import { Alert } from '../../components/ui/alert'
+import { Badge } from '../../components/ui/badge'
+import { Skeleton } from '../../components/ui/skeleton'
 import { Icono, IconoChip } from '../../components/Icono'
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '../../components/ui/card'
+import { Card, CardHeader, CardTitle } from '../../components/ui/card'
 import { ApiError, api } from '../../lib/api'
 
 interface UsuarioResumen {
@@ -81,33 +79,8 @@ export default function InicioAdminPage() {
   const activos = usuarios?.filter((u) => u.activo).length ?? 0
   const publicados = items?.length ?? 0
 
-  if (error) {
-    return (
-      <div className="grid justify-items-center gap-4 py-10 text-center">
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {error}
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setIntento((n) => n + 1)}
-        >
-          Reintentar
-        </Button>
-      </div>
-    )
-  }
-
-  if (usuarios === null || platillos === null || items === null) {
-    return (
-      <p role="status" className="py-10 text-center text-muted-foreground">
-        Cargando resumen…
-      </p>
-    )
-  }
-
   return (
-    <div className="grid gap-5 entrada">
+    <div className="grid gap-4 entrada">
       <header className="grid gap-1">
         <IconoChip id="icon-inicio" className="mb-1" />
         <p className="text-sm text-muted-foreground">{fechaLarga()}</p>
@@ -116,99 +89,133 @@ export default function InicioAdminPage() {
         </h1>
       </header>
 
-      <ul className="grid gap-3 sm:grid-cols-3">
-        <li>
-          <Link to="/admin/usuarios" className="block h-full">
-            <Card className="acento-superior h-full transition-all duration-200 hover:-translate-y-1 hover:border-primary/60 hover:shadow-md">
-              <CardHeader className="pb-2">
-                <IconoChip id="icon-usuarios" className="mb-1" />
-                <CardTitle className="text-base">Usuarios</CardTitle>
-                <CardDescription>
-                  {activos} {activos === 1 ? 'activo' : 'activos'}
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          </Link>
-        </li>
-        <li>
-          <Link to="/admin/platillos" className="block h-full">
-            <Card className="acento-superior h-full transition-all duration-200 hover:-translate-y-1 hover:border-primary/60 hover:shadow-md">
-              <CardHeader className="pb-2">
-                <IconoChip id="icon-platillos" tono="cafe" className="mb-1" />
-                <CardTitle className="text-base">Platillos</CardTitle>
-                <CardDescription>{platillos.length} en catálogo</CardDescription>
-              </CardHeader>
-            </Card>
-          </Link>
-        </li>
-        <li>
-          <Link to="/admin/menu" className="block h-full">
-            <Card className="acento-superior h-full transition-all duration-200 hover:-translate-y-1 hover:border-primary/60 hover:shadow-md">
-              <CardHeader className="pb-2">
-                <IconoChip id="icon-menu" className="mb-1" />
-                <CardTitle className="text-base">Menú del día</CardTitle>
-                <CardDescription>{publicados} publicados hoy</CardDescription>
-              </CardHeader>
-            </Card>
-          </Link>
-        </li>
-      </ul>
-
-      <section aria-labelledby="resumen-hoy" className="grid gap-3">
-        <h2
-          id="resumen-hoy"
-          className="font-heading flex items-center gap-2 text-lg font-bold"
-        >
-          <Icono id="icon-menu" className="text-secondary" />
-          Resumen del menú de hoy
-        </h2>
-
-        {items.length === 0 && (
-          <div className="grid gap-1">
-            <p className="text-sm text-muted-foreground">
-              No hay platillos publicados hoy.
-            </p>
-            <p className="text-sm">
-              <Link
-                to="/admin/menu"
-                className="font-semibold text-primary hover:underline"
-              >
-                Publica el menú
-              </Link>
-            </p>
+      {/* El encabezado siempre visible: el fallo de carga queda como banner
+          reintentable sin perder el contexto de la pantalla. */}
+      {error ? (
+        <div className="grid justify-items-start gap-3">
+          <Alert tono="error" role="alert">
+            {error}
+          </Alert>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setIntento((n) => n + 1)}
+          >
+            Reintentar
+          </Button>
+        </div>
+      ) : usuarios === null || platillos === null || items === null ? (
+        <div role="status">
+          <span className="sr-only">Cargando resumen…</span>
+          <div aria-hidden="true" className="grid gap-4 sm:grid-cols-3">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
           </div>
-        )}
+        </div>
+      ) : (
+        <>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            <li>
+              <Link to="/admin/usuarios" className="block h-full">
+                <Card className="acento-superior h-full transition-all duration-200 hover:-translate-y-1 hover:border-primary/60 hover:shadow-md">
+                  <CardHeader className="pb-3">
+                    <IconoChip id="icon-usuarios" className="mb-1" />
+                    <CardTitle className="text-base">Usuarios</CardTitle>
+                    <p className="font-heading text-2xl font-extrabold text-foreground">
+                      {activos} {activos === 1 ? 'activo' : 'activos'}
+                    </p>
+                  </CardHeader>
+                </Card>
+              </Link>
+            </li>
+            <li>
+              <Link to="/admin/platillos" className="block h-full">
+                <Card className="acento-superior h-full transition-all duration-200 hover:-translate-y-1 hover:border-primary/60 hover:shadow-md">
+                  <CardHeader className="pb-3">
+                    <IconoChip id="icon-platillos" tono="cafe" className="mb-1" />
+                    <CardTitle className="text-base">Platillos</CardTitle>
+                    <p className="font-heading text-2xl font-extrabold text-foreground">
+                      {platillos.length} en catálogo
+                    </p>
+                  </CardHeader>
+                </Card>
+              </Link>
+            </li>
+            <li>
+              <Link to="/admin/menu" className="block h-full">
+                <Card className="acento-superior h-full transition-all duration-200 hover:-translate-y-1 hover:border-primary/60 hover:shadow-md">
+                  <CardHeader className="pb-3">
+                    <IconoChip id="icon-menu" className="mb-1" />
+                    <CardTitle className="text-base">Menú del día</CardTitle>
+                    <p className="font-heading text-2xl font-extrabold text-foreground">
+                      {publicados} publicados hoy
+                    </p>
+                  </CardHeader>
+                </Card>
+              </Link>
+            </li>
+          </ul>
 
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {items.map((item) => (
-            <li
-              key={item.id}
-              className={
-                item.disponible
-                  ? 'flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface-container-low px-3 py-2 transition-all duration-200 hover:border-primary/50 hover:bg-surface-container-lowest'
-                  : 'flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface-container-low px-3 py-2 opacity-60'
-              }
+          <section aria-labelledby="resumen-hoy" className="grid gap-3">
+            <h2
+              id="resumen-hoy"
+              className="font-heading flex items-center gap-2 text-lg font-bold"
             >
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{item.nombre}</p>
-                <p className="text-xs text-muted-foreground">
-                  ${item.precio.toFixed(2)}
+              <Icono id="icon-menu" className="text-secondary" />
+              Resumen del menú de hoy
+            </h2>
+
+            {items.length === 0 && (
+              <div className="grid gap-1">
+                <p className="text-sm text-muted-foreground">
+                  No hay platillos publicados hoy.
+                </p>
+                <p className="text-sm">
+                  <Link
+                    to="/admin/menu"
+                    className="font-semibold text-primary hover:underline"
+                  >
+                    Publica el menú
+                  </Link>
                 </p>
               </div>
-              {item.especial && (
-                <span className="shrink-0 rounded-full bg-[#6B3F23] px-2 py-0.5 text-xs font-bold text-white">
-                  Especial
-                </span>
-              )}
-              {!item.disponible && (
-                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                  No disponible
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+            )}
+
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {items.map((item) => (
+                <li
+                  key={item.id}
+                  className={
+                    item.disponible
+                      ? 'flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface-container-low px-3 py-2 transition-all duration-200 hover:border-primary/50 hover:bg-surface-container-lowest'
+                      : 'flex min-h-14 items-center gap-3 rounded-lg border border-border bg-surface-container-low px-3 py-2 opacity-60'
+                  }
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">
+                      {item.nombre}
+                    </p>
+                    <p className="font-heading text-end text-sm font-bold">
+                      ${item.precio.toFixed(2)}
+                    </p>
+                  </div>
+                  {item.especial && (
+                    <Badge variant="tertiary" className="shrink-0">
+                      Especial
+                    </Badge>
+                  )}
+                  {!item.disponible && (
+                    <Badge variant="muted" className="shrink-0">
+                      No disponible
+                    </Badge>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
     </div>
   )
 }

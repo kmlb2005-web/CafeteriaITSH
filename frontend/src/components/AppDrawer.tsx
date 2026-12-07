@@ -98,27 +98,36 @@ export function AppDrawer({
                   }}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-2 rounded-lg border-s-2 px-3 py-2.5 text-sm font-semibold transition-all duration-200',
+                      'group flex items-center gap-3 rounded-lg border-s-2 px-3 py-2.5 text-sm font-semibold transition-all duration-200',
                       isActive
                         ? 'border-primary bg-primary/10 text-primary shadow-sm'
-                        : 'border-transparent text-foreground hover:translate-x-0.5 hover:bg-muted',
+                        : 'border-transparent text-foreground hover:translate-x-0.5 hover:bg-muted hover:text-primary',
                     )
                   }
                 >
-                  {item.icono && (
-                    <svg
-                      className="h-5 w-5 shrink-0"
-                      aria-hidden="true"
-                      focusable="false"
-                    >
-                      <use href={`/icons.svg#${item.icono}`} />
-                    </svg>
-                  )}
-                  <span className="truncate">{item.etiqueta}</span>
-                  {n > 0 && (
-                    <span className="ms-auto rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground shadow-sm shadow-primary/40">
-                      {n}
-                    </span>
+                  {({ isActive }) => (
+                    <>
+                      {item.icono && (
+                        <svg
+                          className={cn(
+                            'h-5 w-5 shrink-0 transition-colors',
+                            isActive
+                              ? 'text-primary'
+                              : 'text-muted-foreground group-hover:text-primary',
+                          )}
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <use href={`/icons.svg#${item.icono}`} />
+                        </svg>
+                      )}
+                      <span className="truncate">{item.etiqueta}</span>
+                      {n > 0 && (
+                        <span className="ms-auto rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground shadow-sm shadow-primary/40">
+                          {n}
+                        </span>
+                      )}
+                    </>
                   )}
                 </NavLink>
               </li>

@@ -63,6 +63,39 @@ describe('SPA estática servida por el backend (FR-026)', () => {
   });
 });
 
+describe('PWA estática: manifest y service worker (spec 015, FR-010/FR-012)', () => {
+  const app = crearApp({ frontendDist: DIST });
+
+  it('sirve el manifest con su content-type (no el index)', async () => {
+    const res = await request(app).get('/manifest.webmanifest');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('json');
+    expect(res.text).toContain('Cafetería ITSH (fixture)');
+  });
+
+  it('sirve sw.js como JavaScript en la raíz (scope /)', async () => {
+    const res = await request(app).get('/sw.js');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('javascript');
+    expect(res.text).toContain('skipWaiting');
+  });
+
+  it('un manifest o sw inexistente da 404 JSON, no index.html', async () => {
+    for (const ruta of ['/manifest-que-no-existe.webmanifest', '/sw-viejo.js']) {
+      const res = await request(app).get(ruta);
+      expect(res.status, ruta).toBe(404);
+      expect(res.headers['content-type']).toContain('application/json');
+    }
+  });
+
+  it('las imágenes de platillos responden 404 JSON sin build (FR-005)', async () => {
+    const soloApi = crearApp({ frontendDist: null });
+    const res = await request(soloApi).get('/uploads/platillos/no-existe.png');
+    expect(res.status).toBe(404);
+    expect(res.headers['content-type']).toContain('application/json');
+  });
+});
+
 describe('sin build de frontend (desarrollo local)', () => {
   const app = crearApp({ frontendDist: null });
 

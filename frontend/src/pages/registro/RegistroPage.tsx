@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from '../../components/ui/card'
+import { Alert } from '../../components/ui/alert'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
 
@@ -210,10 +211,11 @@ export default function RegistroPage() {
               )}
             </div>
 
+            {/* Error del formulario completo (no de un campo): banner con icono */}
             {errorServidor && (
-              <p role="alert" className="text-sm font-medium text-destructive">
+              <Alert tono="error" role="alert">
                 {errorServidor}
-              </p>
+              </Alert>
             )}
 
             <Button type="submit" disabled={enviando} className="w-full">

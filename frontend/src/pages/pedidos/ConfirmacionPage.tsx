@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError, api } from '../../lib/api'
+import { BadgeEstado } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { Skeleton } from '../../components/ui/skeleton'
 import { IconoChip } from '../../components/Icono'
 import {
   Card,
@@ -33,13 +35,12 @@ function formatearPrecio(precio: number): string {
   return `$${precio.toFixed(2)}`
 }
 
-const COLOR_ESTADO: Record<string, string> = {
-  Pendiente: 'bg-status-pending',
-  Pagado: 'bg-status-paid',
-  'En preparación': 'bg-status-preparing',
-  Listo: 'bg-status-ready',
-  Entregado: 'bg-status-delivered',
-  Cancelado: 'bg-status-cancelled',
+/** Fecha/hora de recolección legible (es-MX), como en el resto de la app. */
+function formatearFechaHora(iso: string): string {
+  return new Date(iso).toLocaleString('es-MX', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  })
 }
 
 /**
@@ -76,9 +77,20 @@ export default function ConfirmacionPage() {
 
   if (cargando) {
     return (
-      <p role="status" className="py-10 text-center text-muted-foreground">
-        Cargando tu pedido…
-      </p>
+      <div className="mx-auto max-w-2xl">
+        <Card>
+          <CardContent className="grid gap-3 py-6">
+            <div role="status">
+              <span className="sr-only">Cargando tu pedido…</span>
+              <div aria-hidden="true" className="grid gap-3">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-32" />
+                <Skeleton className="h-10" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     )
   }
 
@@ -113,11 +125,7 @@ export default function ConfirmacionPage() {
               />
               <CardTitle>Confirmación de pedido</CardTitle>
             </span>
-            <span
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold text-white shadow-sm ${COLOR_ESTADO[pedido.estado] ?? 'bg-status-pending'}`}
-            >
-              {pedido.estado}
-            </span>
+            <BadgeEstado estado={pedido.estado} />
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Folio</p>
@@ -138,7 +146,9 @@ export default function ConfirmacionPage() {
             </dd>
             <dt className="text-muted-foreground">Hora de recolección</dt>
             <dd className="font-semibold">
-              {pedido.fecha_recoleccion ?? '—'}
+              {pedido.fecha_recoleccion
+                ? formatearFechaHora(pedido.fecha_recoleccion)
+                : '—'}
             </dd>
             <dt className="text-muted-foreground">Total</dt>
             <dd className="font-heading text-lg font-bold text-primary">
@@ -150,7 +160,7 @@ export default function ConfirmacionPage() {
             {pedido.partidas.map((p) => (
               <li
                 key={p.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface-container-low px-3 py-2 text-sm"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-container-low px-3 py-2 text-sm"
               >
                 <span className="font-medium">{p.nombre}</span>
                 <span className="text-muted-foreground">
@@ -165,26 +175,17 @@ export default function ConfirmacionPage() {
 
           <div className="flex flex-wrap justify-end gap-2">
             {pagado ? (
-              <Link
-                to="/mis-pedidos"
-                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-              >
-                Ver mis pedidos
-              </Link>
+              <Button asChild>
+                <Link to="/mis-pedidos">Ver mis pedidos</Link>
+              </Button>
             ) : (
-              <Link
-                to={`/pedido/${pedido.id}/pago`}
-                className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-              >
-                Pagar ahora
-              </Link>
+              <Button asChild>
+                <Link to={`/pedido/${pedido.id}/pago`}>Pagar ahora</Link>
+              </Button>
             )}
-            <Link
-              to="/menu"
-              className="rounded-md border border-border bg-surface-container-low px-4 py-2 text-sm font-semibold hover:bg-muted"
-            >
-              Volver al menú
-            </Link>
+            <Button asChild variant="outline">
+              <Link to="/menu">Volver al menú</Link>
+            </Button>
           </div>
         </CardContent>
       </Card>

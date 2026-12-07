@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { CheckoutBar } from '../../components/CheckoutBar'
+import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { ChipFiltro } from '../../components/ui/chip'
+import { EstadoVacio } from '../../components/ui/estado-vacio'
 import { Icono, IconoChip, type IconoId } from '../../components/Icono'
 import {
   Card,
@@ -10,6 +13,7 @@ import {
   CardTitle,
 } from '../../components/ui/card'
 import { Input } from '../../components/ui/input'
+import { Skeleton } from '../../components/ui/skeleton'
 import { ApiError, api } from '../../lib/api'
 import {
   agregarAlCarrito,
@@ -26,6 +30,8 @@ interface ItemMenu {
   nombre: string
   categoria: string | null
   descripcion: string | null
+  /** Foto del platillo (`/uploads/...`) o `null` (spec 015, FR-009). */
+  imagen: string | null
   precio: number
   disponible: boolean
   especial: boolean
@@ -151,13 +157,7 @@ export default function MenuPage() {
 
       <Card className="border-primary/20 bg-gradient-to-r from-primary/10 to-secondary/10">
         <CardContent className="flex items-center gap-4 py-5">
-          <svg
-            className="h-9 w-9 shrink-0 text-primary"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <use href="/icons.svg#icon-menu" />
-          </svg>
+          <Icono id="icon-menu" className="h-9 w-9 shrink-0 text-primary" />
           <p className="font-heading text-base font-semibold">
             ¡Buen día! Tu café, en buenas manos
           </p>
@@ -190,41 +190,31 @@ export default function MenuPage() {
           aria-label="Categorías"
           className="flex gap-2 overflow-x-auto pb-1"
         >
-          <button
-            type="button"
-            aria-pressed={categoria === null}
-            onClick={() => setCategoria(null)}
-            className={
-              categoria === null
-                ? 'inline-flex min-h-11 items-center rounded-full border border-primary bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/30'
-                : 'inline-flex min-h-11 items-center rounded-full border border-border bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-all duration-200 hover:border-primary/50 hover:bg-muted active:scale-95'
-            }
-          >
+          <ChipFiltro activo={categoria === null} onClick={() => setCategoria(null)}>
             Todas
-          </button>
+          </ChipFiltro>
           {categorias.map((c) => (
-            <button
+            <ChipFiltro
               key={c}
-              type="button"
-              aria-pressed={categoria === c}
+              activo={categoria === c}
               onClick={() => setCategoria(c)}
-              className={
-                categoria === c
-                  ? 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm shadow-primary/30'
-                  : 'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-all duration-200 hover:border-primary/50 hover:bg-muted active:scale-95'
-              }
             >
-              <svg className="h-4 w-4" aria-hidden="true" focusable="false">
-                <use href={`/icons.svg#${iconoCategoria(c)}`} />
-              </svg>
+              <Icono id={iconoCategoria(c)} className="h-4 w-4" />
               {c}
-            </button>
+            </ChipFiltro>
           ))}
         </div>
       )}
 
       {cargando && (
-        <p className="text-sm text-muted-foreground">Cargando menú…</p>
+        <div role="status">
+          <span className="sr-only">Cargando menú…</span>
+          <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+          </div>
+        </div>
       )}
 
       {error && (
@@ -242,15 +232,17 @@ export default function MenuPage() {
       )}
 
       {!cargando && !error && menu.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          El menú aún no está disponible hoy.
-        </p>
+        <EstadoVacio
+          icono="icon-menu"
+          titulo="El menú aún no está disponible hoy."
+        />
       )}
 
       {!cargando && !error && menu.length > 0 && visibles.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Sin resultados para “{busqueda.trim()}”.
-        </p>
+        <EstadoVacio
+          icono="icon-buscar"
+          titulo={`Sin resultados para “${busqueda.trim()}”.`}
+        />
       )}
 
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -258,78 +250,12 @@ export default function MenuPage() {
           const cantidad =
             lineas.find((l) => l.menu_dia_id === item.id)?.cantidad ?? 0
           return (
-            <li key={item.id}>
-              <Card
-                className={`h-full transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${
-                  item.disponible ? '' : 'opacity-60'
-                }`}
-              >
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <IconoChip
-                        id={iconoCategoria(item.categoria)}
-                        tono="cafe"
-                        className="h-8 w-8 rounded-lg"
-                      />
-                      <CardTitle className="text-base">{item.nombre}</CardTitle>
-                    </div>
-                    {item.especial && (
-                      <span className="shrink-0 rounded-full bg-[#6B3F23] px-2 py-0.5 text-xs font-bold text-white">
-                        Especial
-                      </span>
-                    )}
-                  </div>
-                  {item.descripcion && (
-                    <p className="text-xs text-muted-foreground">
-                      {item.descripcion}
-                    </p>
-                  )}
-                </CardHeader>
-                <CardContent className="grid gap-3">
-                  <p className="font-heading text-lg font-bold text-primary">
-                    {formatearPrecio(item.precio)}
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {' '}
-                      c/u
-                    </span>
-                  </p>
-                  {!item.disponible && (
-                    <span className="justify-self-start rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                      No disponible
-                    </span>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      size="touch"
-                      variant="outline"
-                      aria-label={`Quitar uno de ${item.nombre}`}
-                      disabled={!item.disponible || cantidad === 0}
-                      onClick={() => cambiarCantidad(item, -1)}
-                    >
-                      −
-                    </Button>
-                    <span
-                      aria-label={`Cantidad de ${item.nombre}`}
-                      className="w-9 text-center text-xl font-bold"
-                    >
-                      {cantidad}
-                    </span>
-                    <Button
-                      type="button"
-                      size="touch"
-                      variant="outline"
-                      aria-label={`Agregar uno de ${item.nombre}`}
-                      disabled={!item.disponible}
-                      onClick={() => cambiarCantidad(item, 1)}
-                    >
-                      +
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </li>
+            <TarjetaMenu
+              key={item.id}
+              item={item}
+              cantidad={cantidad}
+              onCambio={(delta) => cambiarCantidad(item, delta)}
+            />
           )
         })}
       </ul>
@@ -341,5 +267,103 @@ export default function MenuPage() {
         onCTA={() => navigate('/pedido/confirmar')}
       />
     </div>
+  )
+}
+
+/**
+ * Tarjeta de un renglón del menú (spec 015, FR-009): banner con la foto del
+ * platillo (`h-32 object-cover`, carga diferida) y fallback al ícono de
+ * categoría cuando no hay foto o cuando la ruta deja de responder (p. ej.
+ * archivos perdidos por disco efímero, research R10).
+ */
+function TarjetaMenu({
+  item,
+  cantidad,
+  onCambio,
+}: {
+  item: ItemMenu
+  cantidad: number
+  onCambio: (delta: number) => void
+}) {
+  const [fotoRota, setFotoRota] = useState(false)
+  const sinFoto = !item.imagen || fotoRota
+
+  return (
+    <li>
+      <Card
+        className={`h-full overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:shadow-lg ${
+          item.disponible ? '' : 'opacity-60'
+        }`}
+      >
+        {!sinFoto && (
+          <img
+            src={item.imagen as string}
+            alt={item.nombre}
+            loading="lazy"
+            className="h-32 w-full object-cover"
+            onError={() => setFotoRota(true)}
+          />
+        )}
+        <CardHeader className="pb-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <IconoChip
+                id={iconoCategoria(item.categoria)}
+                tono="cafe"
+                className="h-8 w-8 rounded-lg"
+              />
+              <CardTitle className="text-base">{item.nombre}</CardTitle>
+            </div>
+            {item.especial && (
+              <Badge variant="tertiary" className="shrink-0">
+                Especial
+              </Badge>
+            )}
+          </div>
+          {item.descripcion && (
+            <p className="text-xs text-muted-foreground">{item.descripcion}</p>
+          )}
+        </CardHeader>
+        <CardContent className="grid gap-3">
+          <p className="font-heading text-lg font-bold text-primary">
+            {formatearPrecio(item.precio)}
+            <span className="text-xs font-medium text-muted-foreground"> c/u</span>
+          </p>
+          {!item.disponible && (
+            <Badge variant="muted" className="justify-self-start">
+              No disponible
+            </Badge>
+          )}
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="touch"
+              variant="outline"
+              aria-label={`Quitar uno de ${item.nombre}`}
+              disabled={!item.disponible || cantidad === 0}
+              onClick={() => onCambio(-1)}
+            >
+              −
+            </Button>
+            <span
+              aria-label={`Cantidad de ${item.nombre}`}
+              className="w-9 text-center text-xl font-bold"
+            >
+              {cantidad}
+            </span>
+            <Button
+              type="button"
+              size="touch"
+              variant="outline"
+              aria-label={`Agregar uno de ${item.nombre}`}
+              disabled={!item.disponible}
+              onClick={() => onCambio(1)}
+            >
+              +
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </li>
   )
 }

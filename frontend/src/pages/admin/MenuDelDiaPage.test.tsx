@@ -13,8 +13,22 @@ const json = (body: unknown, status = 200): Response =>
   })
 
 const CATALOGO = [
-  { id: 1, nombre: 'Gordita de chicharrón', categoria: 'Comida', descripcion: null, activo: true },
-  { id: 2, nombre: 'Café de olla', categoria: 'Bebida', descripcion: null, activo: true },
+  {
+    id: 1,
+    nombre: 'Gordita de chicharrón',
+    categoria: 'Comida',
+    descripcion: null,
+    imagen: '/uploads/platillos/gordita.png',
+    activo: true,
+  },
+  {
+    id: 2,
+    nombre: 'Café de olla',
+    categoria: 'Bebida',
+    descripcion: null,
+    imagen: null,
+    activo: true,
+  },
 ]
 
 function mockApi(putStatus = 200): void {
@@ -43,6 +57,7 @@ const ITEM_MENU = {
   nombre: 'Gordita de chicharrón',
   categoria: 'Comida',
   descripcion: null,
+  imagen: '/uploads/platillos/gordita.png',
   precio: 35,
   disponible: true,
   especial: false,
@@ -197,5 +212,44 @@ describe('MenuDelDiaPage', () => {
         ),
       ).toBe(true)
     })
+  })
+
+  it('muestra la foto del platillo en el menú del día (FR-009)', async () => {
+    mockApiConItems()
+    renderPagina()
+
+    const foto = await screen.findByAltText('Foto de Gordita de chicharrón')
+    expect(foto).toHaveAttribute('src', '/uploads/platillos/gordita.png')
+    expect(foto).toHaveAttribute('loading', 'lazy')
+  })
+
+  it('la vista previa confirma la foto del platillo elegido (FR-009)', async () => {
+    mockApi()
+    renderPagina()
+
+    await screen.findByText('Gordita de chicharrón')
+    await userEvent.selectOptions(
+      screen.getByLabelText(/platillo/i),
+      'Gordita de chicharrón',
+    )
+
+    expect(
+      await screen.findByAltText('Foto de Gordita de chicharrón'),
+    ).toHaveAttribute('src', '/uploads/platillos/gordita.png')
+  })
+
+  it('sin foto cae al ícono del platillo (research R10)', async () => {
+    mockApi()
+    renderPagina()
+
+    await screen.findByText('Café de olla')
+    await userEvent.selectOptions(
+      screen.getByLabelText(/platillo/i),
+      'Café de olla',
+    )
+
+    expect(screen.queryByAltText('Foto de Café de olla')).not.toBeInTheDocument()
+    // el nombre sí aparece en la vista previa
+    expect(screen.getAllByText('Café de olla').length).toBeGreaterThan(1)
   })
 })

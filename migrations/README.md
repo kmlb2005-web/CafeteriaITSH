@@ -38,3 +38,9 @@
 -- como VERSIÓN 2 (FR-011: nunca se edita una versión ya publicada; la
 -- consulta pública pasa a leer la más reciente).
 -- ============================================================
+-- Nota (specs/015-pwa-imagenes-platillos): la feature de imágenes SÍ
+-- requiere migración nueva: `005_imagen_platillo.sql` agrega la columna
+-- `platillo.imagen` (ruta /uploads/platillos/<uuid>, NULL = sin imagen).
+-- Los archivos en sí viven en `backend/uploads/` (fuera de git) y no son
+-- parte del esquema.
+-- ============================================================

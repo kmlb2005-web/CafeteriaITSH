@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError, api } from '../../lib/api'
+import { BadgeEstado } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { Skeleton } from '../../components/ui/skeleton'
 import { Icono, IconoChip } from '../../components/Icono'
 import {
   Card,
@@ -39,15 +41,6 @@ interface PedidoDetalle {
   total: number
   fecha_recoleccion: string | null
   partidas: Partida[]
-}
-
-const COLOR_ESTADO: Record<string, string> = {
-  Pendiente: 'bg-status-pending',
-  Pagado: 'bg-status-paid',
-  'En preparación': 'bg-status-preparing',
-  Listo: 'bg-status-ready',
-  Entregado: 'bg-status-delivered',
-  Cancelado: 'bg-status-cancelled',
 }
 
 function formatearPrecio(precio: number): string {
@@ -123,9 +116,16 @@ export default function MisPedidosPage() {
 
   if (cargando) {
     return (
-      <p role="status" className="py-10 text-center text-muted-foreground">
-        Cargando tus pedidos…
-      </p>
+      <div className="mx-auto max-w-2xl">
+        <div role="status">
+          <span className="sr-only">Cargando tus pedidos…</span>
+          <div aria-hidden="true" className="grid gap-3">
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+            <Skeleton className="h-32" />
+          </div>
+        </div>
+      </div>
     )
   }
 
@@ -158,12 +158,9 @@ export default function MisPedidosPage() {
           <p className="text-sm text-muted-foreground">
             Aún no tienes pedidos. ¡Anímate a pedir!
           </p>
-          <Link
-            to="/menu"
-            className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-          >
-            Nuevo pedido
-          </Link>
+          <Button asChild>
+            <Link to="/menu">Nuevo pedido</Link>
+          </Button>
         </CardContent>
       </Card>
     )
@@ -177,7 +174,7 @@ export default function MisPedidosPage() {
     <div className="mx-auto grid max-w-2xl gap-3 entrada">
       <header className="flex flex-wrap items-center gap-3">
         <IconoChip id="icon-pedidos" />
-        <h1 className="min-w-0 flex-1 font-heading text-xl font-bold">
+        <h1 className="min-w-0 flex-1 font-heading text-2xl font-bold">
           Mis pedidos
         </h1>
         <span
@@ -203,16 +200,14 @@ export default function MisPedidosPage() {
             <CardHeader className="pb-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-sm font-semibold">{p.numero}</span>
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold text-white shadow-sm ${COLOR_ESTADO[p.estado] ?? 'bg-status-pending'}`}
-                >
-                  {p.estado}
-                </span>
+                <BadgeEstado estado={p.estado} />
               </div>
               <CardDescription>
                 {p.tipo === 'anticipado' ? 'Anticipado' : 'Mostrador'} ·{' '}
                 {fechaLocal(p.creado_en)}
-                {p.fecha_recoleccion ? ` · recoge ${p.fecha_recoleccion}` : ''}
+                {p.fecha_recoleccion
+                  ? ` · recoge ${fechaLocal(p.fecha_recoleccion)}`
+                  : ''}
               </CardDescription>
             </CardHeader>
 
@@ -244,7 +239,7 @@ export default function MisPedidosPage() {
               </div>
 
               {expandido && (
-                <div className="grid gap-2">
+                <div className="entrada grid gap-2">
                   {cargandoDetalle === p.id && (
                     <p role="status" className="text-sm text-muted-foreground">
                       Cargando detalle…
@@ -261,7 +256,7 @@ export default function MisPedidosPage() {
                         {detalle.partidas.map((partida, i) => (
                           <li
                             key={`${p.id}-${partida.nombre}-${i}`}
-                            className="flex justify-between gap-3 rounded-md border border-border bg-surface-container-low px-3 py-2 text-sm"
+                            className="flex justify-between gap-3 rounded-lg border border-border bg-surface-container-low px-3 py-2 text-sm"
                           >
                             <span className="font-medium">
                               {partida.cantidad} × {partida.nombre}

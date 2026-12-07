@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { ApiError, api } from './api'
+import { invalidarCacheSesion } from './pwa'
 import type { Rol } from './roles'
 
 export interface SesionUsuario {
@@ -67,6 +68,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api<void>('/api/auth/logout', { method: 'POST' })
     } finally {
+      // Sin esto, un logout sin conexión "reviviría" la sesión al recargar
+      // porque el service worker sirve /api/auth/me desde caché (FR-013).
+      await invalidarCacheSesion()
       setUsuario(null)
     }
   }, [])

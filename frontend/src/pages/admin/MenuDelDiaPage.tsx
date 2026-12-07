@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, api } from '../../lib/api'
+import { Alert } from '../../components/ui/alert'
 import { Button } from '../../components/ui/button'
 import { IconoChip } from '../../components/Icono'
 import {
@@ -11,6 +12,9 @@ import {
 } from '../../components/ui/card'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
+import { Select } from '../../components/ui/select'
+import { Skeleton } from '../../components/ui/skeleton'
+import { Switch } from '../../components/ui/switch'
 
 interface ItemMenuAdmin {
   id: number
@@ -18,6 +22,8 @@ interface ItemMenuAdmin {
   nombre: string
   categoria: string | null
   descripcion: string | null
+  /** Foto del platillo o `null` (spec 015, FR-006). */
+  imagen: string | null
   precio: number
   disponible: boolean
   especial: boolean
@@ -29,6 +35,7 @@ interface Platillo {
   nombre: string
   categoria: string | null
   descripcion: string | null
+  imagen: string | null
   activo: boolean
 }
 
@@ -97,6 +104,11 @@ export default function MenuDelDiaPage() {
 
   const enMenu = new Set(items.map((i) => i.platillo_id))
   const opciones = catalogo.filter((p) => p.activo && !enMenu.has(p.id))
+  // Vista previa del platillo elegido: confirma que la foto es la correcta
+  // antes de publicarlo en el menú del día (spec 015, FR-009).
+  const platilloSeleccionado = catalogo.find(
+    (p) => String(p.id) === platilloNuevo,
+  )
 
   async function agregar(evento: FormEvent<HTMLFormElement>): Promise<void> {
     evento.preventDefault()
@@ -137,7 +149,7 @@ export default function MenuDelDiaPage() {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] entrada">
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-end justify-between gap-3">
+        <CardHeader>
           <div className="min-w-0">
             <IconoChip id="icon-menu" className="mb-1" />
             <CardTitle>Menú del día</CardTitle>
@@ -146,31 +158,41 @@ export default function MenuDelDiaPage() {
               clientes.
             </CardDescription>
           </div>
-          <div className="grid w-44 gap-2">
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          {/* Fecha en su propia fila, encima del listado: es el control
+              principal de la pantalla y debe verse antes que la lista. */}
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-surface-container-low px-3 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <Label htmlFor="fecha">Fecha</Label>
             <Input
               id="fecha"
               type="date"
               value={fecha}
               onChange={(e) => setFecha(e.target.value)}
+              className="sm:w-48"
             />
           </div>
-        </CardHeader>
-        <CardContent className="grid gap-3">
+
           {exito && (
-            <p role="status" className="text-sm font-medium text-primary">
+            <Alert tono="exito" role="status">
               {exito}
-            </p>
+            </Alert>
           )}
-          {cargando ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Cargando menú…
-            </p>
+
+          {cargando && !exito ? (
+            <div role="status">
+              <span className="sr-only">Cargando menú…</span>
+              <div aria-hidden="true" className="grid gap-3">
+                <Skeleton className="h-24" />
+                <Skeleton className="h-24" />
+                <Skeleton className="h-24" />
+              </div>
+            </div>
           ) : errorCarga ? (
-            <div className="grid justify-items-start gap-3 py-4">
-              <p role="alert" className="text-sm font-medium text-destructive">
+            <div className="grid justify-items-start gap-3">
+              <Alert tono="error" role="alert">
                 {errorCarga}
-              </p>
+              </Alert>
               <Button
                 type="button"
                 variant="outline"
@@ -212,9 +234,8 @@ export default function MenuDelDiaPage() {
           <form onSubmit={(e) => void agregar(e)} noValidate className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="platillo">Platillo para agregar</Label>
-              <select
+              <Select
                 id="platillo"
-                className="flex h-10 w-full rounded-md border border-input bg-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                 value={platilloNuevo}
                 onChange={(e) => setPlatilloNuevo(e.target.value)}
               >
@@ -224,8 +245,20 @@ export default function MenuDelDiaPage() {
                     {p.nombre}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
+
+            {platilloSeleccionado && (
+              <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-container p-2">
+                <MiniaturaMenu
+                  imagen={platilloSeleccionado.imagen}
+                  nombre={platilloSeleccionado.nombre}
+                />
+                <p className="min-w-0 truncate text-sm font-medium">
+                  {platilloSeleccionado.nombre}
+                </p>
+              </div>
+            )}
 
             <div className="grid gap-2">
               <Label htmlFor="precio">Precio</Label>
@@ -242,9 +275,9 @@ export default function MenuDelDiaPage() {
             </div>
 
             {error && (
-              <p role="alert" className="text-sm font-medium text-destructive">
+              <Alert tono="error" role="alert">
                 {error}
-              </p>
+              </Alert>
             )}
 
             <Button type="submit" size="touch" disabled={enviando}>
@@ -337,8 +370,9 @@ function FilaMenu({
   }
 
   return (
-    <li className="grid gap-3 rounded-md border border-border bg-surface-container-low p-3">
+    <li className="grid gap-3 rounded-lg border border-border bg-surface-container-low p-3 transition-colors hover:border-primary/30">
       <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2">
+        <MiniaturaMenu imagen={item.imagen} nombre={item.nombre} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{item.nombre}</p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -379,29 +413,12 @@ function FilaMenu({
             />
           </div>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={disponible}
+          <Switch
+            activo={disponible}
             aria-label={`Disponible: ${item.nombre}`}
             disabled={ocupado}
             onClick={() => void alternarDisponible()}
-            className={
-              disponible
-                ? 'inline-flex min-h-11 items-center gap-2 rounded-md border border-primary bg-primary/10 px-3 text-sm font-semibold text-primary'
-                : 'inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm font-semibold text-muted-foreground'
-            }
-          >
-            <span
-              aria-hidden="true"
-              className={
-                disponible
-                  ? 'h-3.5 w-3.5 rounded-full bg-primary'
-                  : 'h-3.5 w-3.5 rounded-full bg-muted-foreground/40'
-              }
-            />
-            Disponible
-          </button>
+          />
 
           <button
             type="button"
@@ -411,8 +428,8 @@ function FilaMenu({
             onClick={() => void alternarEspecial()}
             className={
               especial
-                ? 'min-h-11 rounded-full bg-[#6B3F23] px-3 text-xs font-bold text-white'
-                : 'min-h-11 rounded-full border border-dashed border-border bg-surface px-3 text-xs font-bold text-muted-foreground'
+                ? 'min-h-11 rounded-full bg-tertiary px-3 text-xs font-bold text-tertiary-foreground transition-colors'
+                : 'min-h-11 rounded-full border border-dashed border-border bg-surface px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-tertiary/60 hover:text-tertiary'
             }
           >
             Especial
@@ -431,7 +448,7 @@ function FilaMenu({
           {confirmarQuitar ? (
             <div
               role="alert"
-              className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-surface-container p-2"
+              className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-surface-container p-2"
             >
               <p className="min-w-0 text-sm">
                 ¿Quitar <strong>{item.nombre}</strong> del menú?
@@ -473,5 +490,31 @@ function FilaMenu({
         </p>
       )}
     </li>
+  )
+}
+
+/**
+ * Miniatura del menú del día (spec 015, FR-009): misma degradación que el
+ * catálogo — si no hay foto o la ruta dejó de responder, aparece el ícono.
+ */
+function MiniaturaMenu({
+  imagen,
+  nombre,
+}: {
+  imagen: string | null
+  nombre: string
+}) {
+  const [rota, setRota] = useState(false)
+  if (!imagen || rota) {
+    return <IconoChip id="icon-platillos" className="shrink-0" />
+  }
+  return (
+    <img
+      src={imagen}
+      alt={`Foto de ${nombre}`}
+      loading="lazy"
+      className="h-11 w-11 shrink-0 rounded-lg border border-border object-cover"
+      onError={() => setRota(true)}
+    />
   )
 }

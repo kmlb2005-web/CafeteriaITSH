@@ -1,6 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { Alert } from '../../components/ui/alert'
 import { Button } from '../../components/ui/button'
+import { EncabezadoVuelta } from '../../components/EncabezadoVuelta'
 import { Icono, IconoChip } from '../../components/Icono'
 import {
   Card,
@@ -36,24 +38,6 @@ function formatearPrecio(precio: number): string {
   return `$${precio.toFixed(2)}`
 }
 
-function flechaRegresar(): ReactNode {
-  return (
-    <svg
-      className="h-6 w-6"
-      aria-hidden="true"
-      focusable="false"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M15 5.5 8.5 12l6.5 6.5" />
-    </svg>
-  )
-}
-
 /**
  * Revisión del pedido antes de confirmarlo (FR-014, design §3.3): partidas
  * con quitar, total grande, hora de recolección con la regla de los 10
@@ -83,12 +67,9 @@ export default function ConfirmarPedidoPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Link
-            to="/menu"
-            className="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Volver al menú
-          </Link>
+          <Button asChild>
+            <Link to="/menu">Volver al menú</Link>
+          </Button>
         </CardContent>
       </Card>
     )
@@ -142,24 +123,13 @@ export default function ConfirmarPedidoPage() {
 
   return (
     <div className="grid gap-4 entrada">
-      <div className="flex items-center gap-3">
-        <Link
-          to="/menu"
-          aria-label="Volver al menú"
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-muted"
-        >
-          {flechaRegresar()}
-        </Link>
-        <IconoChip id="icon-pedidos" tono="solido" className="h-11 w-11" />
-        <div className="min-w-0">
-          <h1 className="font-heading text-2xl font-bold">
-            Revisa tu pedido
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Recogida presencial en la cafetería
-          </p>
-        </div>
-      </div>
+      <EncabezadoVuelta
+        titulo="Revisa tu pedido"
+        subtitulo="Recogida presencial en la cafetería"
+        icono="icon-pedidos"
+        to="/menu"
+        etiquetaVolver="Volver al menú"
+      />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card>
@@ -177,7 +147,7 @@ export default function ConfirmarPedidoPage() {
               {lineas.map((l) => (
                 <li
                   key={l.menu_dia_id}
-                  className="flex min-h-14 flex-wrap items-center gap-3 rounded-md border border-border bg-surface-container-low px-3 py-2"
+                  className="flex min-h-14 flex-wrap items-center gap-3 rounded-lg border border-border bg-surface-container-low px-3 py-2"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">
@@ -192,8 +162,9 @@ export default function ConfirmarPedidoPage() {
                   </div>
                   <Button
                     type="button"
-                    size="touch"
+                    size="sm"
                     variant="outline"
+                    className="text-destructive hover:border-destructive/50 hover:bg-destructive/10 hover:text-destructive"
                     aria-label={`Quitar ${l.nombre}`}
                     onClick={() => setLineas(quitarDelCarrito(l.menu_dia_id))}
                   >
@@ -240,9 +211,9 @@ export default function ConfirmarPedidoPage() {
               </div>
 
               {error && (
-                <p role="alert" className="text-sm font-medium text-destructive">
+                <Alert tono="error" role="alert">
                   {error}
-                </p>
+                </Alert>
               )}
 
               <Button

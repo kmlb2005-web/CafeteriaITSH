@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import MenuPage from './MenuPage'
@@ -23,6 +23,7 @@ const ITEM_OK = {
   nombre: 'Gordita de chicharrón',
   categoria: 'Comida',
   descripcion: 'Gordita de maíz con chicharrón',
+  imagen: '/uploads/platillos/abc.png',
   precio: 35,
   disponible: true,
   especial: true,
@@ -34,6 +35,7 @@ const ITEM_BEBIDA = {
   nombre: 'Agua de horchata',
   categoria: 'Bebidas',
   descripcion: null,
+  imagen: null,
   precio: 25,
   disponible: true,
   especial: false,
@@ -45,6 +47,7 @@ const ITEM_NO_DISPONIBLE = {
   nombre: 'Torta de jamón',
   categoria: 'Comida',
   descripcion: null,
+  imagen: null,
   precio: 45,
   disponible: false,
   especial: false,
@@ -204,5 +207,51 @@ describe('MenuPage (cliente)', () => {
     expect(
       screen.getByRole('button', { name: 'Bebidas' }),
     ).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('muestra la foto del platillo en la tarjeta con carga diferida (FR-009)', async () => {
+    mockMenu(() =>
+      json({ fecha: '2026-10-27', items: [ITEM_OK, ITEM_BEBIDA] }),
+    )
+    renderMenu()
+
+    await screen.findByText('Gordita de chicharrón')
+    const foto = screen.getByAltText('Gordita de chicharrón')
+    expect(foto).toHaveAttribute('src', '/uploads/platillos/abc.png')
+    expect(foto).toHaveAttribute('loading', 'lazy')
+    expect(foto.className).toContain('h-32')
+    expect(foto.className).toContain('object-cover')
+  })
+
+  it('sin imagen conserva el ícono de categoría en la tarjeta (FR-009)', async () => {
+    mockMenu(() => json({ fecha: '2026-10-27', items: [ITEM_BEBIDA] }))
+    renderMenu()
+
+    await screen.findByText('Agua de horchata')
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    // el ícono de categoría sigue renderizándose (regresión cero)
+    expect(
+      document.querySelector('use[href="/icons.svg#icon-bebidas"]'),
+    ).not.toBeNull()
+  })
+
+  it('si la foto no carga, la tarjeta cae al ícono de categoría (FR-009)', async () => {
+    mockMenu(() => json({ fecha: '2026-10-27', items: [ITEM_OK] }))
+    renderMenu()
+
+    const foto = await screen.findByAltText('Gordita de chicharrón')
+    fireEvent.error(foto)
+
+    await waitFor(() => {
+      expect(screen.queryByRole('img')).not.toBeInTheDocument()
+      expect(
+        document.querySelector('use[href="/icons.svg#icon-comida"]'),
+      ).not.toBeNull()
+    })
+    // el nombre y el stepper siguen intactos
+    expect(screen.getByText('Gordita de chicharrón')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Agregar uno de Gordita de chicharrón' }),
+    ).toBeInTheDocument()
   })
 })

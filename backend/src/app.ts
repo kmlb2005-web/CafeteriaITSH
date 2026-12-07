@@ -2,6 +2,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { env } from './config/env.js';
+import { RUTA_UPLOADS } from './config/uploads.js';
 import { errorHandler, notFound } from './middleware/error.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { usuariosRoutes } from './routes/usuarios.routes.js';
@@ -42,6 +43,12 @@ export function crearApp(opciones: { frontendDist?: string | null } = {}): expre
   // conocer el esquema real de la petición (reglas §13, cookies Secure).
   if (env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
+  // Imágenes de platillos (spec 015, research R3): sólo la ruta de catálogo
+  // admite payloads grandes (hasta 1 MB) para las data URLs; el resto de la
+  // API conserva el límite global de 100 kB. Va antes del parser global para
+  // que body-parser no intente leer el cuerpo con el límite chico.
+  app.use('/api/admin/platillos', express.json({ limit: '1mb' }));
+
   app.use(express.json({ limit: '100kb' }));
 
   // Salud del servicio (usado por el quickstart y el despliegue)
@@ -60,6 +67,22 @@ export function crearApp(opciones: { frontendDist?: string | null } = {}): expre
   app.use('/api/pedidos', pedidosRoutes);
   app.use('/api/caja', cajaRoutes);
   app.use('/api/cocina', cocinaRoutes);
+
+  // Archivos de platillos subidos por el admin (spec 015, FR-005): se monta
+  // antes del bloque SPA para existir también sin build del frontend (sólo
+  // API). El nombre es UUID por archivo, así que se puede cachear.
+  app.use(
+    '/uploads',
+    express.static(RUTA_UPLOADS, {
+      index: false,
+      maxAge: '1d',
+      setHeaders: (res, ruta) => {
+        if (ruta.endsWith('.png') || ruta.endsWith('.jpg') || ruta.endsWith('.webp')) {
+          res.setHeader('Cache-Control', 'public, max-age=86400');
+        }
+      },
+    }),
+  );
 
   // SPA estática (FR-026): UI y API comparten origen, así la cookie httpOnly
   // viaja sin CORS. Solo si ya existe el build de frontend; en desarrollo la

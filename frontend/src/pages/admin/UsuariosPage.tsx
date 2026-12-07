@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, api } from '../../lib/api'
 import { ROL_ETIQUETA, type Rol } from '../../lib/roles'
+import { Alert } from '../../components/ui/alert'
+import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
 import { Icono, IconoChip } from '../../components/Icono'
 import {
@@ -10,8 +12,11 @@ import {
   CardHeader,
   CardTitle,
 } from '../../components/ui/card'
+import { EstadoVacio } from '../../components/ui/estado-vacio'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
+import { Select } from '../../components/ui/select'
+import { Skeleton } from '../../components/ui/skeleton'
 
 interface UsuarioOperativo {
   id: number
@@ -59,6 +64,16 @@ export default function UsuariosPage() {
   const [exito, setExito] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [confirmandoId, setConfirmandoId] = useState<number | null>(null)
+  const formularioRef = useRef<HTMLDivElement>(null)
+
+  /** En móvil el formulario queda fuera de pantalla: al crear o editar
+      lo acercamos con un desplazamiento suave (sólo presentación). */
+  function enfocarFormulario(): void {
+    const contenedor = formularioRef.current
+    if (contenedor && typeof contenedor.scrollIntoView === 'function') {
+      contenedor.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }
 
   const cargar = useCallback(async () => {
     setCargando(true)
@@ -91,6 +106,7 @@ export default function UsuariosPage() {
     setConfirmandoId(null)
     setEditandoId(null)
     setFormulario(FORM_VACIO)
+    enfocarFormulario()
   }
 
   function comenzarEdicion(u: UsuarioOperativo): void {
@@ -103,6 +119,7 @@ export default function UsuariosPage() {
       password: '',
       rol: u.rol as RolOperativo,
     })
+    enfocarFormulario()
   }
 
   function cancelar(): void {
@@ -211,13 +228,9 @@ export default function UsuariosPage() {
           </Button>
         </CardHeader>
         <CardContent className="grid gap-3">
-          {exito && (
-            <p role="status" className="text-sm font-medium text-primary">
-              {exito}
-            </p>
-          )}
+          {exito && <Alert tono="exito">{exito}</Alert>}
 
-          {!cargando && !errorCarga && usuarios.length > 0 && (
+          {!errorCarga && usuarios.length > 0 && (
             <div className="grid gap-2">
               <label htmlFor="buscar-usuario" className="sr-only">
                 Buscar usuario
@@ -239,15 +252,20 @@ export default function UsuariosPage() {
             </div>
           )}
 
-          {cargando ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Cargando usuarios…
-            </p>
+          {cargando && !exito ? (
+            <div role="status">
+              <span className="sr-only">Cargando usuarios…</span>
+              <div aria-hidden="true" className="grid gap-3">
+                <Skeleton className="h-20" />
+                <Skeleton className="h-20" />
+                <Skeleton className="h-20" />
+              </div>
+            </div>
           ) : errorCarga ? (
             <div className="grid justify-items-start gap-3 py-4">
-              <p role="alert" className="text-sm font-medium text-destructive">
+              <Alert tono="error" role="alert">
                 {errorCarga}
-              </p>
+              </Alert>
               <Button
                 type="button"
                 variant="outline"
@@ -257,24 +275,25 @@ export default function UsuariosPage() {
               </Button>
             </div>
           ) : usuarios.length === 0 ? (
-            <div className="grid justify-items-start gap-3 py-4">
-              <p className="text-sm text-muted-foreground">
-                Aún no hay usuarios operativos. Crea el primero.
-              </p>
+            <EstadoVacio
+              icono="icon-usuarios"
+              titulo="Aún no hay usuarios operativos. Crea el primero."
+            >
               <Button type="button" size="touch" onClick={nuevoUsuario}>
                 Nuevo usuario
               </Button>
-            </div>
+            </EstadoVacio>
           ) : visibles.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Sin resultados para “{busqueda.trim()}”.
-            </p>
+            <EstadoVacio
+              icono="icon-buscar"
+              titulo={`Sin resultados para “${busqueda.trim()}”.`}
+            />
           ) : (
             <ul className="grid gap-2">
               {visibles.map((u) => (
                 <li
                   key={u.id}
-                  className="grid gap-2 rounded-md border border-border bg-surface-container-low px-3 py-2"
+                  className="grid gap-2 rounded-lg border border-border bg-surface-container-low px-3 py-2.5"
                 >
                   <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2">
                     <div className="min-w-0 flex-1">
@@ -285,19 +304,19 @@ export default function UsuariosPage() {
                         {u.correo}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+                    <Badge variant="secondary" className="shrink-0">
                       {ROL_ETIQUETA[u.rol]}
-                    </span>
-                    <span
+                    </Badge>
+                    <Badge
                       className={
                         u.activo
-                          ? 'shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary'
-                          : 'shrink-0 rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive'
+                          ? 'shrink-0 bg-primary/15 text-primary'
+                          : 'shrink-0 bg-destructive/15 text-destructive'
                       }
                     >
                       {u.activo ? 'Activo' : 'Inhabilitado'}
-                    </span>
-                    <div className="flex shrink-0 gap-2">
+                    </Badge>
+                    <div className="flex shrink-0 flex-wrap gap-2">
                       <Button
                         type="button"
                         variant="outline"
@@ -335,7 +354,7 @@ export default function UsuariosPage() {
                   {confirmandoId === u.id && (
                     <div
                       role="alert"
-                      className="flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 bg-surface-container-low p-2"
+                      className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/40 bg-surface-container-low p-2"
                     >
                       <p className="min-w-0 flex-1 text-sm">
                         ¿Dar de baja a <strong>{u.nombre}</strong>? Ya no podrá
@@ -366,7 +385,7 @@ export default function UsuariosPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card ref={formularioRef}>
         <CardHeader>
           <IconoChip id="icon-usuarios" tono="cafe" className="mb-1" />
           <CardTitle>
@@ -421,9 +440,8 @@ export default function UsuariosPage() {
             )}
             <div className="grid gap-2">
               <Label htmlFor="rol">Rol</Label>
-              <select
+              <Select
                 id="rol"
-                className="flex h-10 w-full rounded-md border border-input bg-surface px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                 value={formulario.rol}
                 disabled={editandoId !== null}
                 onChange={(e) =>
@@ -435,13 +453,13 @@ export default function UsuariosPage() {
               >
                 <option value="cajero">Cajero</option>
                 <option value="cocinero">Cocinero</option>
-              </select>
+              </Select>
             </div>
 
             {error && (
-              <p role="alert" className="text-sm font-medium text-destructive">
+              <Alert tono="error" role="alert">
                 {error}
-              </p>
+              </Alert>
             )}
 
             <div className="flex gap-2">

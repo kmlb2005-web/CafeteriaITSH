@@ -57,6 +57,28 @@ export function errorHandler(
     return;
   }
 
+  // Errores de body-parser (spec 015, FR-016): sin esta rama un payload
+  // demasiado grande o un JSON malformado caería al 500 genérico de abajo.
+  const bpErr = err as { type?: string };
+  if (bpErr?.type === 'entity.too.large') {
+    res.status(413).json({
+      error: {
+        code: 'payload_grande',
+        message: 'La imagen es demasiado grande; usa una de menos de 700 KB.',
+      },
+    });
+    return;
+  }
+  if (bpErr?.type === 'entity.parse.failed') {
+    res.status(400).json({
+      error: {
+        code: 'validacion',
+        message: 'Datos inválidos: JSON malformado.',
+      },
+    });
+    return;
+  }
+
   // Resto: log en servidor, respuesta genérica al usuario
   console.error('[error]', err instanceof Error ? err.stack ?? err.message : err);
   res.status(500).json({

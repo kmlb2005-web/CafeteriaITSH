@@ -46,7 +46,7 @@ export function CheckoutBar({
             {cantidad} platillo{cantidad === 1 ? '' : 's'}
           </p>
           {/* C4: total en peso 800 con formato $N.NN */}
-          <p className="font-heading text-xl font-extrabold text-primary">
+          <p className="font-heading text-2xl font-extrabold leading-tight text-primary">
             ${total.toFixed(2)}
           </p>
         </div>

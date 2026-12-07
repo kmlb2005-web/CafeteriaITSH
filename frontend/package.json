@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "iconos:pwa": "node scripts/generar-iconos-pwa.mjs",
     "verify": "npm run lint && npm run typecheck && npm run test"
   },
   "dependencies": {

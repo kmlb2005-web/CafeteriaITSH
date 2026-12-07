@@ -39,8 +39,8 @@ App única con rutas por rol (`/admin`, `/caja`, `/cocina`, `/menu`, `/mis-pedid
   el runner self-hosted local `cafeteria-itsh-win`
   (`C:\Users\tsssb\cafeteria-runner`, arrancarlo con `iniciar-runner.ps1`;
   usa MySQL de la máquina y las variables de `runner/.env`, nunca del repo).
-- Conteo a 2026-11-30: **35 archivos de prueba / 213 pruebas** (backend 13/113,
-  frontend 22/100). Prueba aislada: `npx vitest run tests/integration/auth.test.ts`
+- Conteo a 2026-12-03: **37 archivos de prueba / 260 pruebas** (backend 14/130,
+  frontend 23/130). Prueba aislada: `npx vitest run tests/integration/auth.test.ts`
   (backend) o `npx vitest run src/routes/ProtectedRoute.test.tsx` (frontend).
 - Estado de requisitos y defectos: `docs/Matriz_de_calidad.md`; roadmap de
   calidad por rol en `docs/sprints.md` (sprints 6–11).
@@ -69,6 +69,24 @@ App única con rutas por rol (`/admin`, `/caja`, `/cocina`, `/menu`, `/mis-pedid
 - Respuestas de error con formato exacto `{ "error": { "code", "message" } }`; nunca
   exponer stack traces ni info interna (reglas §15). Nuevas variables de entorno →
   agregar a `src/config/env.ts` (zod) y a `.env.example`.
+- **Imágenes de platillos** (spec 015): llegan como data URL base64 en el JSON
+  (`POST/PATCH /api/admin/platillos`), se validan por **firma mágica** en
+  `services/imagenes.service.ts` y se escriben en `backend/uploads/platillos/`
+  (fuera de git) servidas por `express.static` en `/uploads`. Esa ruta tiene un
+  body-parser de 1 MB propio; el resto de la API sigue en 100 kB.
+  `platillo.imagen` guarda la ruta pública o `NULL`.
+
+## Frontend — PWA
+
+- `public/sw.js` se escribe a mano (sin Workbox, §22) y sólo se registra en
+  producción (`src/lib/pwa.ts` invocado desde `main.tsx`): en dev la caché de
+  assets serviría código viejo. Al cambiar las estrategias hay que subir
+  `VERSION` en `sw.js` (el `activate` borra cachés anteriores).
+- Cachea `/api/menu*` y `/api/auth/me`; el logout borra la entrada de sesión
+  (`invalidarCacheSesion`). Nunca cachea pedidos ni caja.
+- Iconos PWA: `npm run iconos:pwa` regenera los PNG con un script propio
+  (`scripts/generar-iconos-pwa.mjs`, `node:zlib`); están commiteados.
+- El proxy de Vite incluye `/uploads` además de `/api`.
 
 ## Migraciones
 
@@ -82,10 +100,10 @@ App única con rutas por rol (`/admin`, `/caja`, `/cocina`, `/menu`, `/mis-pedid
 
 - Ciclo por sprint documentado en `docs/sprints.md`: spec → `/speckit.plan` →
   `/speckit.tasks` → implementar siguiendo `tasks.md` (checkboxes) con tests.
-- Feature activa en `.specify/feature.json` (snapshot 2026-11-28:
-  `specs/014-aviso-privacidad`; Sprint 7 completado; el siguiente del roadmap
-  QA es Sprint 8 → `specs/010-qa-caja`, aún sin directorio). No asumir: leer
-  el archivo.
+- Feature activa en `.specify/feature.json` (snapshot 2026-12-03:
+  `specs/015-pwa-imagenes-platillos`; Sprint 7 completado; el siguiente del
+  roadmap QA es Sprint 8 → `specs/010-qa-caja`, aún sin directorio). No asumir:
+  leer el archivo.
   Comandos speckit en `.opencode/commands/speckit.*.md`.
 - Al implementar, seguir el `tasks.md` de la feature activa: sus IDs (T001, US1, R1…)
   son la referencia de trazabilidad con `plan.md`, `research.md` y `contracts/`.
